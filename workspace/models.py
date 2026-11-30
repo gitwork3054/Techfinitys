@@ -91,7 +91,7 @@ class Project(models.Model):
 
 
 class Task(models.Model):
-    STATUS = [('todo','To do'),('in_progress','In progress'),('review','In review'),('blocked','Blocked'),('completed','Completed')]
+    STATUS = [('todo','To do'),('in_progress','In progress'),('review','In review'),('testing','To be Tested'),('on_hold','On Hold'),('blocked','Blocked'),('completed','Completed')]
     PRIORITY = [('low','Low'),('normal','Normal'),('high','High'),('urgent','Urgent')]
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     client = models.ForeignKey(ClientAccount, on_delete=models.CASCADE, related_name='tasks')
