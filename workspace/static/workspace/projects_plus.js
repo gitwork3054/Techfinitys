@@ -23,7 +23,7 @@
   const fmt = value => value ? new Date(value).toLocaleString('en-IN', {day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}) : '—';
   const iso = value => (value || '').slice(0,10);
   const today = () => state.serverToday || new Date().toISOString().slice(0,10);
-  const titleStatus = v => ({todo:'Open',in_progress:'In progress',review:'In review',blocked:'Blocked',completed:'Completed',planned:'Planned',active:'Active',on_hold:'On hold',open:'Open',resolved:'Resolved',closed:'Closed'})[v] || (v || '—');
+  const titleStatus = v => ({todo:'Open',in_progress:'In progress',review:'In review',blocked:'Blocked',testing:'To be Tested',on_hold:'On Hold',completed:'Completed',planned:'Planned',active:'Active',on_hold:'On hold',open:'Open',resolved:'Resolved',closed:'Closed'})[v] || (v || '—');
   const statusPill = s => `<span class="tf-status tf-${safe(s)}">${safe(titleStatus(s))}</span>`;
   const empty = (heading,detail='') => `<div class="tf-empty"><span class="tf-empty-icon">✧</span><strong>${safe(heading)}</strong><p>${safe(detail)}</p></div>`;
   const teamName = x => x?.assignedName || 'Unassigned';
@@ -154,7 +154,7 @@
     };
     return `<select class="tf-filter-input" data-filter="${key}">${optionList(choices[type]||[],value)}</select>`;
   }
-  const TaskStatus=[['todo','Open'],['in_progress','In progress'],['review','In review'],['blocked','Blocked'],['completed','Completed']];
+  const TaskStatus=[['todo','Open'],['in_progress','In Progress'],['review','In Review'],['testing','To be Tested'],['on_hold','On Hold'],['blocked','Blocked'],['completed','Completed']];
   function fieldMatch(t,key,value){
     const string=x=>String(x||'').toLowerCase();const contains=(x,y)=>string(x).includes(string(y));
     const project=projectBy(t.projectId)||{};
@@ -322,7 +322,7 @@
       tr+=`<tr class="tf-interactive" onclick="TFPlus.taskEditor('${t.id}')"><td class="tf-check-td" onclick="event.stopPropagation()">${isManager()?`<input type="checkbox" aria-label="Select task ${safe(t.title)}" ${ui.selected.has(t.id)?'checked':''} onchange="TFPlus.toggleTask('${t.id}',this.checked)">`:''}</td>
         <td><span class="tf-id">${safe(t.code)}</span></td><td class="tf-task-name"><strong>${safe(t.title)}</strong><small>${safe(t.projectName||t.clientName)}${t.parentId?' · Subtask':''}</small></td>
         <td>${safe(t.projectName||'—')}</td><td><span class="tf-owner"><i>${initials(teamName(t))}</i><span>${safe(teamName(t))}</span>${t.assigneeIds?.length?`<small>+${t.assigneeIds.length}</small>`:''}</span></td>
-        <td onclick="event.stopPropagation()">${canChangeTask(t)?`<select class="tf-status-select tf-${safe(t.status)}" aria-label="Task status" onchange="TFPlus.setTaskStatus('${t.id}',this.value)">${TaskStatus.map(([v,label])=>`<option value="${v}" ${v===t.status?'selected':''}>${label}</option>`).join('')}</select>`:statusPill(t.status)}</td>
+        <td class="tf-status-column tf-status-${safe(t.status)}" onclick="event.stopPropagation()">${canChangeTask(t)?`<button type="button" class="tf-status-choice tf-${safe(t.status)}" aria-label="Change status for ${safe(t.title)}. Current status: ${safe(titleStatus(t.status))}" aria-haspopup="listbox" onclick="TFPlus.openStatusMenu(event,'${t.id}')"><span>${safe(titleStatus(t.status))}</span><span class="tf-status-chevron" aria-hidden="true">⌄</span></button>`:`<span class="tf-status-choice tf-status-locked tf-${safe(t.status)}">${safe(titleStatus(t.status))}</span>`}</td>
         <td>${(t.tags||[]).slice(0,2).map(tag=>`<span class="tf-tag">${safe(tag)}</span>`).join('')||'—'}</td>
         <td onclick="event.stopPropagation()">${taskDateControl(t,'startAt')}</td><td onclick="event.stopPropagation()" class="${overdue?'tf-overdue':''}">${taskDateControl(t,'dueAt')}${overdue?'<small>Overdue</small>':''}</td>
         <td>${t.estimatedHours?`${t.estimatedHours}h`:'—'}</td><td>${statusPill(t.priority)}</td></tr>`;
@@ -535,6 +535,58 @@
     formModal('Create task list','Group related tasks into delivery stages or content batches.',
       '<label>Task list name<input name="title" required maxlength="120" placeholder="e.g. Social media posts"></label>',
       async (f,fd)=>plusPost({action:'save_task_list',projectId,title:fd.get('title')}),'Create task list');
+  }
+  let statusMenu=null;
+  function closeStatusMenu(){
+    if(statusMenu){statusMenu.remove();statusMenu=null;}
+    document.removeEventListener('pointerdown',dismissStatusMenu,true);
+    document.removeEventListener('keydown',statusMenuKey,true);
+  }
+  function dismissStatusMenu(event){
+    if(statusMenu&&!statusMenu.contains(event.target)&&!event.target.closest?.('.tf-status-choice'))closeStatusMenu();
+  }
+  function statusMenuKey(event){
+    if(event.key==='Escape'){closeStatusMenu();return;}
+    if(!statusMenu)return;
+    const buttons=[...statusMenu.querySelectorAll('button.tf-status-option')];
+    const current=buttons.indexOf(document.activeElement);
+    if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+      event.preventDefault();
+      buttons[(current+(event.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();
+    }
+  }
+  function openStatusMenu(event,id){
+    event.stopPropagation();
+    const task=state.tasks.find(t=>t.id===id);
+    if(!task||!canChangeTask(task))return;
+    if(statusMenu?.dataset.taskId===id){closeStatusMenu();return}
+    closeStatusMenu();
+    const menu=document.createElement('div');
+    menu.className='tf-status-popover';
+    menu.dataset.taskId=id;menu.setAttribute('role','listbox');menu.setAttribute('aria-label','Choose task status');
+    TaskStatus.forEach(([value,label])=>{
+      const option=document.createElement('button');option.type='button';option.className='tf-status-option tf-'+value;
+      option.setAttribute('role','option');
+      option.setAttribute('aria-selected',String(value===task.status));
+      const dot=document.createElement('span');dot.className='tf-status-dot';dot.setAttribute('aria-hidden','true');
+      const title=document.createElement('span');title.textContent=label;
+      option.append(dot,title);
+      if(value===task.status){const mark=document.createElement('span');mark.className='tf-status-selected';mark.textContent='✓';option.append(mark)}
+      option.addEventListener('click',async e=>{
+        e.stopPropagation();closeStatusMenu();
+        if(value!==task.status)await setTaskStatus(id,value);
+      });
+      menu.append(option);
+    });
+    document.body.append(menu);statusMenu=menu;
+    const rect=event.currentTarget.getBoundingClientRect();
+    const width=205;
+    menu.style.left=Math.max(8,Math.min(rect.left,window.innerWidth-width-8))+'px';
+    const height=Math.min(menu.scrollHeight,300);
+    menu.style.top=(rect.bottom+height+8<=window.innerHeight?rect.bottom+5:Math.max(8,rect.top-height-5))+'px';
+    document.addEventListener('pointerdown',dismissStatusMenu,true);
+    document.addEventListener('keydown',statusMenuKey,true);
+    menu.querySelector('[aria-selected="true"]')?.focus();
   }
   async function setTaskStatus(id,status){
     const task=state.tasks.find(t=>t.id===id);if(!task||!canChangeTask(task))return;
@@ -1000,7 +1052,7 @@
     pageTasks(delta){ui.page=Math.max(1,ui.page+delta);render()},
     toggleTask(id,checked){if(checked)ui.selected.add(id);else ui.selected.delete(id);render()},
     selectVisibleTasks(checked){const rows=getFilteredTasks(getProjectScope());const groups=new Map();const key=t=>ui.groupBy==='taskList'?(arr('taskLists').find(x=>x.id===t.taskListId)?.title||'General'):ui.groupBy==='project'?(t.projectName||'No project'):ui.groupBy==='status'?titleStatus(t.status):ui.groupBy==='owner'?teamName(t):'All tasks';for(const t of rows){const k=key(t);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t)}for(const t of [...groups.values()].flat().slice((ui.page-1)*25,ui.page*25)){if(checked)ui.selected.add(t.id);else ui.selected.delete(t.id)}render()},
-    clearSelection(){ui.selected.clear();render()},bulkStatus,taskEditor,taskListModal,setTaskStatus,
+    clearSelection(){ui.selected.clear();render()},bulkStatus,taskEditor,taskListModal,setTaskStatus,openStatusMenu,
     openTaskDrawer,closeTaskDrawer,taskDetailTab,addTaskComment,addChecklist,toggleChecklist,deleteChecklist,updateDependency,duplicateTask,
     quickTaskKey,quickTaskButton,openTaskDatePicker,saveTaskDate,
     changeFilter,resetFilters,openFilters(){ui.drawer=true;render()},closeFilters(){ui.drawer=false;render()},applyFilters,
