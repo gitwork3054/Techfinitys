@@ -90,6 +90,49 @@ class CreativeWorkflowTests(TestCase):
         self.client.force_login(self.customer.user)
         self.assertEqual(self.client.get(file_url).status_code,403)
 
+    def test_editor_attendance_and_leave_are_personal_and_writable(self):
+        from .models import Attendance, LeaveRequest
+        self.client.force_login(self.editor.user)
+        clock=self.client.post('/api/operations/',json.dumps({
+            'action':'clock_in','mode':'remote'
+        }),content_type='application/json')
+        self.assertEqual(clock.status_code,200,clock.content)
+        begin=self.client.post('/api/operations/',json.dumps({'action':'start_break'}),content_type='application/json')
+        self.assertEqual(begin.status_code,200,begin.content)
+        resume=self.client.post('/api/operations/',json.dumps({'action':'end_break'}),content_type='application/json')
+        self.assertEqual(resume.status_code,200,resume.content)
+        finish=self.client.post('/api/operations/',json.dumps({'action':'clock_out'}),content_type='application/json')
+        self.assertEqual(finish.status_code,200,finish.content)
+        self.assertEqual(Attendance.objects.filter(employee=self.editor).count(),1)
+        leave=self.client.post('/api/operations/',json.dumps({
+            'action':'request_leave','type':'casual','startDate':'2027-03-01',
+            'endDate':'2027-03-02','reason':'Personal leave'
+        }),content_type='application/json')
+        self.assertEqual(leave.status_code,200,leave.content)
+        self.assertEqual(LeaveRequest.objects.filter(employee=self.editor).count(),1)
+        my_data=self.client.get('/api/operations/')
+        self.assertEqual(my_data.status_code,200,my_data.content)
+        self.assertEqual(len(my_data.json()['attendance']),1)
+        self.assertEqual(len(my_data.json()['leaves']),1)
+        self.assertEqual(my_data.json()['salesLeads'],[])
+        self.client.force_login(self.other.user)
+        other_data=self.client.get('/api/operations/')
+        self.assertEqual(other_data.status_code,200,other_data.content)
+        self.assertEqual(other_data.json()['attendance'],[])
+        self.assertEqual(other_data.json()['leaves'],[])
+        denied=self.client.post('/api/operations/',json.dumps({
+            'action':'review_leave','id':str(leave.json()['id']),'status':'approved'
+        }),content_type='application/json')
+        self.assertEqual(denied.status_code,403,denied.content)
+
+    def test_designer_can_request_leave(self):
+        self.client.force_login(self.designer.user)
+        result=self.client.post('/api/operations/',json.dumps({
+            'action':'request_leave','type':'annual',
+            'startDate':'2027-04-01','endDate':'2027-04-01'
+        }),content_type='application/json')
+        self.assertEqual(result.status_code,200,result.content)
+
     def test_creatives_cannot_read_other_ops_or_create_tasks(self):
         self.client.force_login(self.editor.user)
         operations=self.client.get('/api/operations/')
