@@ -81,6 +81,27 @@ async function open(){
   focusProject=first.id;
  }catch(e){msg(e.message,true)}
 }
+async function openClient(){
+ modal('Creative approvals','<p class="tf-studio-muted">Loading creatives submitted for your review…</p>');
+ try{
+  const d=await api(null,'?mode=client_reviews');
+  const shell=document.querySelector('.tf-studio-shell');
+  const content=(d.reviews||[]).map(r=>
+    '<div class="tf-studio-person"><span><strong>'+esc(r.title)+'</strong><small>'+esc(r.project)+(r.note?' · '+esc(r.note):'')+'</small></span>'+
+    '<div class="tf-studio-actions">'+button('Approve','TFCreativeStudio.clientDecision('+JSON.stringify(r.taskId)+',"client_approve")','primary')+
+    button('Request changes','TFCreativeStudio.clientDecision('+JSON.stringify(r.taskId)+',"client_revision")')+'</div></div>'
+  ).join('');
+  shell.innerHTML='<div class="tf-studio-heading"><span class="tf-overline">CLIENT / CREATIVE REVIEW</span><h2>Awaiting your approval</h2><p>Review submitted content and request clear changes when needed.</p></div>'+
+    '<p class="tf-studio-message" id="tfStudioMessage"></p>'+
+    '<div class="tf-studio-workload">'+(content||'<p class="tf-studio-muted">No creatives are waiting for your approval.</p>')+'</div>';
+ }catch(e){msg(e.message,true)}
+}
+async function clientDecision(taskId,action){
+ let note=action==='client_revision'?prompt('What changes would you like?'):'';
+ if(note===null)return;
+ try{await api({taskId,action,note});await openClient()}
+ catch(e){msg(e.message,true)}
+}
 async function generate(){
  const f=document.getElementById('tfStudioPackageForm');if(!f)return;
  const projectId=f.elements.projectId.value,month=document.getElementById('tfStudioMonth')?.value;
@@ -149,5 +170,5 @@ async function change(taskId,action){
  try{await api({action,taskId,note});await renderTask(taskId)}
  catch(e){msg(e.message,true,'tfStudioTaskMessage')}
 }
-window.TFCreativeStudio={open,generate,copyBrief,renderTask,change};
+window.TFCreativeStudio={open,openClient,clientDecision,generate,copyBrief,renderTask,change};
 })();
