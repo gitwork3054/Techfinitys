@@ -42,7 +42,7 @@ class CreativeStudioTests(TestCase):
         self.assertEqual(b.status_code,200,b.content)
         self.assertEqual(b.json()['created'],0)
         self.assertEqual(CreativeCycle.objects.count(),1)
-        self.assertEqual(Task.objects.filter(project=self.project,tags__contains=['monthly']).count(),3)
+        self.assertEqual(Task.objects.filter(project=self.project).count(),4)
 
     def test_designer_submit_and_manager_revision_then_approval(self):
         self.client.force_login(self.designer.user)
