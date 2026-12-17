@@ -278,8 +278,10 @@
       const sync=()=>{
         const desired=kindSelect.value==='reel'?'video_editor':'graphic_designer';
         [...ownerSelect.options].forEach(option=>{option.hidden=option.dataset.role!==desired;option.disabled=option.dataset.role!==desired;});
-        const first=[...ownerSelect.options].find(option=>option.dataset.role===desired);
-        ownerSelect.value=first?.value||'';
+        const available=[...ownerSelect.options].filter(option=>option.dataset.role===desired);
+        const count=option=>(state.tasks||[]).filter(t=>String(t.assignedTo)===option.value&&t.status!=='completed').length;
+        available.sort((a,b)=>count(a)-count(b));
+        ownerSelect.value=available[0]?.value||'';
       };
       kindSelect.addEventListener('change',sync);sync();
     }
@@ -548,7 +550,7 @@
     const rows=getFilteredTasks(projectId);
     return `${taskToolbar(projectId)}${ui.view==='board'?boardView(rows):ui.view==='gantt'?ganttView(rows,projectId):ui.view==='workload'&&isManager()?workloadView(rows,projectId):taskGrid(rows,projectId)}${!isEmployee()?filterDrawer():''}`;
   }
-  function tasks(){return `${header(isEmployee()?'My tasks':'Tasks',isEmployee()?'Your assigned tasks, deadlines, and progress. Select any row to open its details.':'Plan, group, assign, filter and deliver every work item.',isManager()?`<a class="tf-btn" href="/api/project-export/tasks/">↓ Export tasks</a>`:'')}${taskWorkspace('')}`}
+  function tasks(){return `${header(isEmployee()?'My tasks':'Tasks',isEmployee()?'Your assigned tasks, deadlines, and progress. Select any row to open its details.':'Plan, group, assign, filter and deliver every work item.',isManager()?`<a class="tf-btn" href="/api/project-export/tasks/">↓ Export tasks</a>`:state.ctx?.role==='client'?button('Creative approvals','TFCreativeStudio.openClient()'):'' )}${taskWorkspace('')}`}
 
   function employeeTaskEditor(projectId=''){
     if(!isEmployee()||isCreative())return;
