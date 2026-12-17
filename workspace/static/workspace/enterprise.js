@@ -16,7 +16,7 @@
   const pill = v => `<span class="os-pill ${cls(v)}">${esc((v||'—').replaceAll('_',' '))}</span>`;
   const empty = (title,desc='Nothing here yet.') => `<div class="os-empty"><div class="os-empty-symbol">✦</div><strong>${esc(title)}</strong><p>${esc(desc)}</p></div>`;
   const sel = (values,value,placeholder='All') => `<option value="">${esc(placeholder)}</option>${values.map(x=>`<option value="${esc(x.value)}" ${String(x.value)===String(value)?'selected':''}>${esc(x.label)}</option>`).join('')}`;
-  const people = () => state.members.filter(m=>['employee','manager','admin'].includes(m.role));
+  const people = () => state.members.filter(m=>['employee','video_editor','graphic_designer','manager','admin'].includes(m.role));
   const clientOptions = val => sel(state.clients.map(c=>({value:c.id,label:c.name})),val,'Select client');
   const projectOptions = val => sel(state.projects.map(p=>({value:p.id,label:`${p.clientName} · ${p.title}`})),val,'No project');
   const personOptions = val => sel(people().map(m=>({value:m.id,label:m.name})),val,'Select employee');
@@ -31,6 +31,8 @@
   menus.client = ['overview','projects','milestones','tasks','updates','approvals','tickets','calendar','content','deliverables','files','invoices','notes','settings'];
   // Employee navigation: keep only daily work; management is reserved for managers and admins.
   menus.employee = ['overview','tasks','projects','attendance','timesheets','leaves','calendar','updates','files','settings'];
+  menus.video_editor = ['tasks','attendance','leaves','settings'];
+  menus.graphic_designer = ['tasks','attendance','leaves','settings'];
   menus.manager = ['overview','leads','clients','team','assignments','projects','milestones','tasks','attendance','timesheets','leaves','approvals','tickets','updates','calendar','deliverables','content','shoots','files','invoices','reports','audit','workflows','settings'];
   menus.admin = [...menus.manager];
   const coreShell = shell;
@@ -143,7 +145,7 @@
   function attendancePage(){
     const current=openAttendance();const recent=items('attendance');const rows=manager()?(opsUI.attendancePerson?recent.filter(a=>String(a.employeeId)===String(opsUI.attendancePerson)):recent):mine(recent);
     const mineToday=mine(recent).find(a=>a.date===today());const todayHours=mineToday?.workedMinutes||0;
-    const actions=staff()?`<a class="os-button" href="/api/export/attendance/">↓ Export CSV</a>`:'';
+    const actions=staff()&&!['video_editor','graphic_designer'].includes(state.ctx?.role)?`<a class="os-button" href="/api/export/attendance/">↓ Export CSV</a>`:'';
     const filter=manager()?`<select class="os-select" onchange="opsUI.attendancePerson=this.value;render()">${sel(people().map(m=>({value:m.id,label:m.name})),opsUI.attendancePerson,'All employees')}</select>`:'';
     return `${osHeading('Attendance & shifts','Clock in, track breaks, review worked hours and maintain an accurate attendance record.',actions)}
       <div class="os-attendance-hero"><div><span class="os-label">LIVE ATTENDANCE</span><h2>${current?current.status==='on_break'?'You’re on a break':'Your shift is running':'Ready for your workday?'}</h2><p>${current?`Clocked in at ${fmtDate(current.clockIn)} · ${esc(current.mode)} mode`:'Choose your work mode and start your attendance timer.'}</p></div><div class="os-attendance-controls">${current?`${action(current.status==='on_break'?'Resume work':'Start break',`execute('${current.status==='on_break'?'end_break':'start_break'}')`)}${action('Clock out',"execute('clock_out')",'filled')}`:`<select id="workMode" class="os-select"><option value="office">In office</option><option value="remote">Working remotely</option><option value="field">Field work</option></select><button class="os-button filled" onclick="execute('clock_in',{mode:document.getElementById('workMode').value})">● Clock in</button>`}</div></div>
@@ -152,7 +154,7 @@
   }
   function leavePage(){
     const rows=items('leaves');const pending=rows.filter(a=>a.status==='pending');const userRows=mine(rows);
-    return `${osHeading('Leave & holidays','Request time off, track decisions, and help the team plan around availability.',`${action('＋ Request leave',"leaveModal()",'filled')}<a class="os-button" href="/api/export/leaves/">↓ Export</a>`)}
+    return `${osHeading('Leave & holidays','Request time off, track decisions, and help the team plan around availability.',`${action('＋ Request leave',"leaveModal()",'filled')}${['video_editor','graphic_designer'].includes(state.ctx?.role)?'':'<a class="os-button" href="/api/export/leaves/">↓ Export</a>'}`)}
       <div class="os-three">${numberCard('My requests',userRows.length,'All request types','▦','leaves','violet')}${numberCard('Waiting for review',manager()?pending.length:userRows.filter(x=>x.status==='pending').length,'Pending decisions','◷','leaves','amber')}${numberCard('Approved',userRows.filter(x=>x.status==='approved').length,'Your confirmed requests','✓','leaves','mint')}</div>
       <section class="os-pane">${paneTitle(manager()?'Team leave requests':'My leave requests')}${osTable(['Employee','Leave type','Dates','Days','Status','Reason / note','Action'],rows.map(r=>`<tr><td><strong>${esc(r.employeeName)}</strong></td><td>${esc(r.type)}</td><td>${shortDate(r.startDate)} – ${shortDate(r.endDate)}</td><td>${r.days}</td><td>${pill(r.status)}</td><td class="os-clamp">${esc(r.reason||r.reviewNote||'—')}</td><td><div class="os-row-actions">${manager()&&r.status==='pending'&&r.employeeId!==state.ctx.id?`${action('Approve',`execute('review_leave',{id:'${r.id}',status:'approved'})`,'mini accent')}${action('Reject',`decideLeave('${r.id}')`,'mini')}`:r.employeeId===state.ctx.id&&r.status==='pending'?action('Cancel',`execute('cancel_leave',{id:'${r.id}'})`,'mini'):'—'}</div></td></tr>`).join(''))}</section>`;
   }
