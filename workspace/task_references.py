@@ -1,6 +1,7 @@
 """Private, per-task moodboard/reference uploads and links for creative work."""
 import ipaddress
 from pathlib import Path
+import mimetypes
 from urllib.parse import urlsplit
 from django.core.exceptions import ValidationError
 from django.db.models import Q
@@ -115,7 +116,10 @@ def download(request, reference_id):
         if not ref.attachment:
             return HttpResponse('File unavailable',status=404)
         stream=ref.attachment.open('rb')
-        response=FileResponse(stream,as_attachment=True,filename=Path(ref.attachment.name).name)
+        suffix=Path(ref.attachment.name).suffix.lower()
+        inline = request.GET.get('preview')=='1' and suffix in {'.jpg','.jpeg','.png','.webp','.mp4','.mov'}
+        mime=mimetypes.guess_type(ref.attachment.name)[0] or 'application/octet-stream'
+        response=FileResponse(stream,as_attachment=not inline,filename=Path(ref.attachment.name).name,content_type=mime)
         response['Cache-Control']='private, no-store'
         response['X-Content-Type-Options']='nosniff'
         return response
