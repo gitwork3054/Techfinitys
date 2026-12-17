@@ -233,7 +233,11 @@
       <label>Assign to<select name="assignedTo" required>${available.map(m=>`<option value="${m.id}" data-role="${m.role}">${safe(m.name)} · ${m.role==='video_editor'?'Video Editor':'Graphic Designer'}</option>`).join('')}</select></label>
       <label>Brief / instructions<textarea name="description" maxlength="4000" rows="4" placeholder="What should the creative contain?"></textarea></label>
       <div class="tf-form-grid"><label>Due date<input type="datetime-local" name="dueAt"></label>
-      <label>Priority<select name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select></label></div>`,
+      <label>Priority<select name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select></label></div>
+      <div class="tf-creative-reference-inputs"><h4>Reference examples (optional)</h4>
+      <label>Reference link <input type="url" name="referenceUrl" placeholder="Instagram, YouTube, Pinterest or another example"></label>
+      <label>Upload reference <input type="file" name="referenceFile" accept=".jpg,.jpeg,.png,.webp,.pdf,.mp4,.mov"></label>
+      <small>Images, PDF or short video up to 20 MB. More references can be added to the task later.</small></div>`,
       async(form,fd)=>{
         const data=Object.fromEntries(fd);
         const person=available.find(m=>String(m.id)===String(data.assignedTo));
@@ -244,7 +248,26 @@
           method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':decodeURIComponent(cookie('csrftoken'))},
           body:JSON.stringify({action:'assign_creative_task',...data})
         });
-        state.notice='Creative task assigned. Open it to add reference links or upload examples.';
+        const uploads=[];
+        const refUrl=String(fd.get('referenceUrl')||'').trim();
+        const refFile=fd.get('referenceFile');
+        if(refUrl){
+          const payload=new FormData();payload.set('url',refUrl);payload.set('label','Creative reference link');
+          uploads.push(payload);
+        }
+        if(refFile&&refFile.size){
+          if(refFile.size>20000000){alert('Task assigned. Reference file exceeds the 20 MB limit. Attach it from References instead.');}
+          else{const payload=new FormData();payload.set('file',refFile);payload.set('label',refFile.name);uploads.push(payload);}
+        }
+        const errors=[];
+        for(const payload of uploads){
+          try{
+            await fetchJSON('/api/task-references/'+encodeURIComponent(response.id)+'/',{
+              method:'POST',body:payload,headers:{'X-CSRFToken':decodeURIComponent(cookie('csrftoken'))}
+            });
+          }catch(err){errors.push(err.message);}
+        }
+        state.notice=errors.length?'Task assigned, but a reference could not be attached: '+errors.join('; '):'Creative task assigned and references saved.';
         await load();
         if(response.id)openTaskDrawer(response.id,'references');
       },'Assign task');
