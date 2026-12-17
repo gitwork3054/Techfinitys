@@ -77,7 +77,7 @@ def task_detail_api(request, task_id):
                 'dependency': str(task.blocked_by_id) if task.blocked_by_id else '',
                 'references':[{'id':str(r.pk),'label':r.label,'url':r.url,
                     'downloadUrl':f'/api/task-references/{r.pk}/file/' if r.attachment else '',
-                    'type':'file' if r.attachment else 'link'} for r in task.creative_references.all()[:60]],
+                    'type':'file' if r.attachment else 'link'} for r in (task.creative_references.all()[:60] if member.role != 'client' else [])],
                 'activity': [{'id': r.pk, 'action': r.action, 'detail': r.detail,
                               'author': r.actor.user.get_full_name() or r.actor.user.username if r.actor else 'System',
                               'createdAt': r.created_at.isoformat()} for r in activity],
