@@ -25,7 +25,7 @@ from .views import _context, _client_ids_for, _can_access_client, _log, _notify_
 
 
 MANAGERS = ('admin', 'manager')
-STAFF = ('admin', 'manager', 'employee')
+STAFF = ('admin', 'manager', 'employee', 'video_editor', 'graphic_designer')
 
 
 def _person(m):
@@ -194,11 +194,26 @@ def operations_api(request):
     except PermissionError as exc:
         return JsonResponse({'error': str(exc)}, status=401)
 
-    if member.role in ('video_editor','graphic_designer'):
-        if request.method != 'GET':
-            return JsonResponse({'error':'Creative roles cannot modify operations'},status=403)
-        return JsonResponse({'attendance':[],'leaves':[],'timeEntries':[],'approvalRequests':[],
-            'supportTickets':[],'milestones':[],'salesLeads':[],'savedViews':[]})
+    # Creative staff can use the normal employee attendance and leave workflows,
+    # but must not access client operations, sales or other employee records.
+    creative = member.role in ('video_editor', 'graphic_designer')
+    if creative and request.method == 'GET':
+        attendance = Attendance.objects.filter(employee=member, date__gte=timezone.localdate()-timedelta(days=45)).select_related('employee__user')[:600]
+        leaves = LeaveRequest.objects.filter(employee=member).select_related('employee__user', 'reviewed_by__user')[:400]
+        return JsonResponse({
+            'attendance': [_attendance_json(a) for a in attendance],
+            'leaves': [_leave_json(l) for l in leaves],
+            'timeEntries': [], 'approvalRequests': [], 'supportTickets': [],
+            'milestones': [], 'salesLeads': [], 'savedViews': [],
+        })
+    if creative and request.method == 'POST':
+        try:
+            incoming = json.loads(request.body or '{}')
+            intent = incoming.get('action') if isinstance(incoming, dict) else None
+        except (ValueError, TypeError):
+            intent = None
+        if intent not in ('clock_in','start_break','end_break','clock_out','request_leave','cancel_leave'):
+            return JsonResponse({'error':'Only your own attendance and leave actions are permitted'}, status=403)
     if request.method == 'GET':
         client_ids = _client_ids_for(member)
         staff = member.role in STAFF
