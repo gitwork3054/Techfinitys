@@ -312,7 +312,7 @@ def workspace_api(request):
             intent = json.loads(request.body or '{}').get('action')
         except (TypeError, ValueError):
             intent = None
-        if intent != 'task_status':
+        if intent not in ('task_status','save_preferences','change_password'):
             return JsonResponse({'error':'Creative roles can update only their assigned task status'},status=403)
 
     if creative and request.method == 'GET':
@@ -324,7 +324,7 @@ def workspace_api(request):
         prefs = Record.objects.filter(id=f'pref:{member.pk}',space='personal',kind='preferences').values_list('data',flat=True).first() or {}
         return JsonResponse({
             'context': {'id':member.pk,'user':request.user.username,'name':request.user.get_full_name() or request.user.username,
-                'role':member.role,'roleLabel':member.get_role_display(),'permissions':[],
+                'role':member.role,'roleLabel':member.get_role_display(),'jobTitle':member.job_title,'permissions':[],
                 'preferences':prefs,'profilePhotoUrl':f'/api/collaboration/avatar/{member.pk}/' if member.profile_photo else '',
                 'clientIds':[str(x) for x in client_ids],'clientCodes':client_codes},
             'clients':[_client_json(x) for x in clients],
@@ -385,7 +385,7 @@ def workspace_api(request):
         return JsonResponse({
             'context': {
                 'id': member.id, 'user': request.user.username, 'name': request.user.get_full_name() or request.user.username,
-                'role': member.role, 'roleLabel': member.get_role_display(), 'permissions': member.permissions or [],
+                'role': member.role, 'roleLabel': member.get_role_display(), 'jobTitle': member.job_title, 'permissions': member.permissions or [],
                 'preferences': (Record.objects.filter(id=f'pref:{member.pk}',space='personal',kind='preferences').values_list('data',flat=True).first() or {}),
                 'profilePhotoUrl': f'/api/collaboration/avatar/{member.pk}/' if member.profile_photo else '',
                 'clientIds': [str(x) for x in client_ids], 'clientCodes': client_codes,
