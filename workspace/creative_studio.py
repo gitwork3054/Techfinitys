@@ -55,8 +55,10 @@ def notify(task, actor, message):
         notify_creative_task_update(task,actor,'updated creative',message)
         return
     ids={x for x in (task.assigned_to_id,task.created_by_id,task.project.manager_id if task.project else None) if x}
+    if task.creative_approval.stage=='client_review':
+        ids.update(Member.objects.filter(role='client',client_account=task.client,is_active=True,user__is_active=True).values_list('pk',flat=True))
     ids.discard(actor.pk)
-    for person in Member.objects.filter(pk__in=ids,is_active=True,user__is_active=True).exclude(role='client'):
+    for person in Member.objects.filter(pk__in=ids,is_active=True,user__is_active=True):
         Notification.objects.create(recipient=person,client=task.client,title=('Creative review: '+task.title)[:220],
                                     body=message[:260],link='#tasks')
 
@@ -143,6 +145,15 @@ def creative_studio(request):
         member=_context(request)
         if request.method=='GET':
             mode=request.GET.get('mode','')
+            if mode=='client_reviews':
+                if member.role!='client':
+                    raise PermissionError('Client approvals only')
+                reviews=CreativeApproval.objects.filter(stage='client_review',task__client_id=member.client_account_id).select_related('task__project')[:100]
+                return JsonResponse({'reviews':[{
+                    'taskId':str(r.task_id),'title':r.task.title,
+                    'project':r.task.project.title if r.task.project else '',
+                    'note':r.note,
+                } for r in reviews]})
             if mode=='task':
                 task=task_for(member,request.GET.get('taskId'))
                 approval, _=CreativeApproval.objects.get_or_create(task=task)
