@@ -866,6 +866,10 @@ def workspace_api(request):
                 _recalculate_project(t.project_id)
                 _log(member,'Changed task status',t,t.client,f'{t.title}: {old_status.replace("_"," ")} → {next_status.replace("_"," ")}')
                 _run_task_workflows(t, old_status, member)
+                if creative and old_status != next_status:
+                    from .creative_notifications import notify_creative_task_update
+                    notify_creative_task_update(t, member, 'changed status',
+                        f'{old_status.replace("_", " ")} → {next_status.replace("_", " ")}')
                 return JsonResponse({'ok':True})
 
             # --- Updates / notes ----------------------------------------------------
