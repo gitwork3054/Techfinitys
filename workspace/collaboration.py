@@ -21,7 +21,7 @@ from .models import (
 )
 from .views import _context, _client_ids_for, _log
 
-STAFF = ('admin', 'manager', 'employee')
+STAFF = ('admin', 'manager', 'employee', 'video_editor', 'graphic_designer')
 
 
 def _request_member(request):
