@@ -1,4 +1,4 @@
-ROLES = ['client','employee','manager','admin']
+ROLES = ['client','employee','video_editor','graphic_designer','manager','admin']
 
 # Feature permissions are deliberately separate from hierarchy/data visibility,
 # mirroring mature CRM systems: hierarchy says WHICH records are visible,
