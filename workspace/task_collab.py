@@ -94,7 +94,11 @@ def task_detail_api(request, task_id):
                     raise PermissionError('Clients cannot create internal comments')
                 row = TaskComment.objects.create(task=task, client=task.client, author=member, body=body, is_internal=internal)
                 _log(member, 'Commented on task', task, task.client, f'{task.title} · {"Internal" if internal else "Shared"} comment')
-                _notify_comment(task, member, body, internal)
+                if member.role in ('video_editor', 'graphic_designer'):
+                    from .creative_notifications import notify_creative_task_update
+                    notify_creative_task_update(task, member, 'posted an update', body[:160])
+                else:
+                    _notify_comment(task, member, body, internal)
                 return JsonResponse({'ok': True, 'id': str(row.pk)}, status=201)
             if action == 'add_check':
                 _check_access(member, task)
@@ -104,6 +108,8 @@ def task_detail_api(request, task_id):
                 item = TaskChecklistItem.objects.create(task=task, title=title, created_by=member,
                     position=TaskChecklistItem.objects.filter(task=task).count())
                 _log(member, 'Added task checklist item', task, task.client, title)
+                from .creative_notifications import notify_creative_task_update
+                notify_creative_task_update(task, member, 'added checklist item', title)
                 return JsonResponse({'ok': True, 'id': str(item.pk)}, status=201)
             if action in ('toggle_check', 'delete_check'):
                 _check_access(member, task)
@@ -115,6 +121,8 @@ def task_detail_api(request, task_id):
                     item.done = not item.done
                     item.save(update_fields=['done', 'updated_at'])
                     _log(member, 'Updated task checklist', task, task.client, f'{item.title}: {"Done" if item.done else "Open"}')
+                    from .creative_notifications import notify_creative_task_update
+                    notify_creative_task_update(task, member, 'updated checklist', f'{item.title}: {"Done" if item.done else "Open"}')
                 else:
                     if member.role not in MANAGERS:
                         raise PermissionError('Only managers can delete checklist items')
