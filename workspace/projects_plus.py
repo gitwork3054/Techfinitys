@@ -61,6 +61,8 @@ def _task(member, task_id):
         task = Task.objects.select_related('project', 'client', 'blocked_by').get(pk=task_id, client_id__in=_client_ids_for(member))
     except (ValueError, TypeError, ValidationError, Task.DoesNotExist):
         raise ValueError('Task not found in your workspace')
+    if member.role in ('video_editor','graphic_designer') and task.assigned_to_id != member.pk and not task.assignees.filter(pk=member.pk).exists():
+        raise PermissionError('Only your assigned tasks are available')
     if member.role == 'client' and not task.client_visible:
         raise PermissionError('This task is internal')
     return task
@@ -194,6 +196,12 @@ def _get(member):
 def projects_plus_api(request):
     try:
         member = _context(request)
+        if member.role in ('video_editor','graphic_designer'):
+            if request.method != 'GET':
+                raise PermissionError('Creative accounts can only update assigned tasks')
+            return JsonResponse({'taskLists':[],'projectIssues':[],'projectFeed':[],
+                'projectDocs':[],'projectTeams':[],'dashboardLayouts':[],
+                'defaultWidgets':{'global':[],'project':[]},'projectGroups':[]})
         if request.method == 'GET':
             return JsonResponse(_get(member))
         payload = json.loads(request.body or b'{}')
