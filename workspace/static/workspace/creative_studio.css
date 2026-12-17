@@ -1,0 +1,41 @@
+/* Minimal Creative Studio; one modal and one task detail tab, no new dashboard clutter. */
+.tf-studio-shell{max-width:680px;color:var(--text);font:inherit}
+.tf-studio-heading{margin:0 0 14px}
+.tf-studio-heading h2{margin:5px 0 6px;font-size:24px;letter-spacing:-.04em}
+.tf-studio-heading p,.tf-studio-muted,.tf-studio-hint{margin:6px 0;color:var(--muted);line-height:1.55;font-size:12px}
+.tf-studio-message{min-height:16px;font-size:12px;color:var(--accent);font-weight:650;margin:8px 0}
+.tf-studio-message.error{color:#de6673}
+.tf-studio-tabs{display:flex;gap:6px;overflow-x:auto;margin:12px 0 18px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.tf-studio-tabs button{background:transparent;border:0;border-radius:8px;padding:10px 12px;color:var(--muted);white-space:nowrap;font-size:12px;font-weight:700}
+.tf-studio-tabs button.active{background:var(--accent-soft);color:var(--accent)}
+.tf-studio-panel[hidden]{display:none!important}
+.tf-studio-form{display:grid;gap:12px}
+.tf-studio-form>label,.tf-studio-pair>label,.tf-studio-month-label{display:grid;gap:6px;font-size:12px;font-weight:650;color:var(--text)}
+.tf-studio-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tf-studio-form :is(input:not([type=checkbox]),select,textarea){min-width:0;max-width:100%;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--field);color:var(--text);font:inherit;font-size:12px}
+.tf-studio-form textarea{resize:vertical}
+.tf-studio-toggle{display:flex!important;flex-direction:row;align-items:center;gap:8px!important}
+.tf-studio-toggle input{accent-color:var(--accent)}
+.tf-studio-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0}
+.tf-studio-actions button,.tf-studio-btn,.tf-studio-form button{padding:9px 12px;border:1px solid var(--border);background:var(--raised);color:var(--text);border-radius:9px;cursor:pointer;font-size:12px;font-weight:750}
+.tf-studio-actions .primary,.tf-studio-form .primary,.tf-studio-btn.primary{background:var(--accent)!important;color:white!important;border-color:transparent!important}
+.tf-studio-actions button:hover,.tf-studio-btn:hover{border-color:var(--accent)}
+.tf-studio-actions .tf-studio-month-label{display:flex;align-items:center;gap:7px}
+.tf-studio-month-label input{width:150px!important;padding:8px!important}
+.tf-studio-workload{display:grid;gap:6px}
+.tf-studio-person{display:flex;align-items:center;justify-content:space-between;gap:16px;border:1px solid var(--border);border-radius:10px;padding:12px}
+.tf-studio-person span{display:grid;gap:4px}.tf-studio-person strong{font-size:13px}.tf-studio-person small{color:var(--muted);font-size:11px}
+.tf-studio-person b{color:var(--accent);font-size:12px;white-space:nowrap}
+.tf-studio-review-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px}
+.tf-studio-review-head strong{font-size:13px;color:var(--text)}
+.tf-studio-review-head small{font-size:11px;color:var(--muted)}
+.tf-studio-divider{border:0;border-top:1px solid var(--border);margin:22px 0 16px}
+.tf-studio-image-wrap{position:relative;max-width:440px}
+.tf-studio-image-wrap img{display:block;width:100%;height:auto;max-height:310px;object-fit:contain;border-radius:10px;cursor:crosshair;border:1px solid var(--border)}
+.tf-studio-pin{position:absolute;display:block;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:#ec617e;border:3px solid white;box-shadow:0 2px 9px #0005;pointer-events:none}
+.tf-studio-feedback-list{display:grid;gap:7px;margin-top:16px}
+.tf-studio-feedback-item{border:1px solid var(--border);border-radius:10px;padding:11px 13px}
+.tf-studio-feedback-item strong{font-size:12px}
+.tf-studio-feedback-item small{display:block;color:var(--muted);margin:4px 0}
+.tf-studio-feedback-item p{font-size:12px;line-height:1.55;margin:0;white-space:pre-wrap}
+@media(max-width:600px){.tf-studio-pair{grid-template-columns:1fr}.tf-studio-shell{padding:0}.tf-studio-tabs button{padding:8px}}
