@@ -39,3 +39,6 @@
 .tf-studio-feedback-item small{display:block;color:var(--muted);margin:4px 0}
 .tf-studio-feedback-item p{font-size:12px;line-height:1.55;margin:0;white-space:pre-wrap}
 @media(max-width:600px){.tf-studio-pair{grid-template-columns:1fr}.tf-studio-shell{padding:0}.tf-studio-tabs button{padding:8px}}
+
+.tf-studio-image-wrap .tf-studio-video{display:block;width:100%;max-height:310px;object-fit:contain;border:1px solid var(--border);border-radius:10px;background:#0b1021}
+.tf-studio-image-wrap .tf-studio-btn{margin-top:8px}
