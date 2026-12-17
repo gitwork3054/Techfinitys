@@ -17,7 +17,7 @@ async function api(data=null,query=''){
 function msg(text,bad=false,where='tfStudioMessage'){
  const n=document.getElementById(where);if(n){n.textContent=text;n.classList.toggle('error',bad)}
 }
-function button(label,action,extra=''){return '<button type="button" class="tf-studio-btn '+extra+'" onclick="'+action+'">'+esc(label)+'</button>'}
+function button(label,action,extra=''){return '<button type="button" class="tf-studio-btn '+extra+'" onclick="'+action.replaceAll('"','&quot;')+'">'+esc(label)+'</button>'}
 function modal(title,content){
  window.openModal('<div class="tf-studio-shell"><div class="tf-studio-heading"><span class="tf-overline">TECHFINITYS / CREATIVE STUDIO</span><h2>'+esc(title)+'</h2><p>Focused tools for content delivery. Your existing tasks stay in one place.</p></div><p class="tf-studio-message" id="tfStudioMessage" role="status"></p>'+content+'</div>');
 }
@@ -126,7 +126,7 @@ async function renderTask(taskId){
   select.onchange=()=>{
    const ref=refs.find(x=>x.id===select.value);
    preview.replaceChildren();
-   if(!ref||ref.type!=='file'||!/\.(png|jpe?g|webp)(\?|$)/i.test(ref.downloadUrl||''))return;
+   if(!ref||ref.type!=='file'||!/\.(png|jpe?g|webp)(\?|$)/i.test(ref.label||''))return;
    const img=document.createElement('img');img.src=ref.downloadUrl;img.alt=ref.label;img.title='Click to pin feedback';preview.append(img);
    img.onclick=e=>{
     const b=img.getBoundingClientRect();
