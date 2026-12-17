@@ -17,6 +17,10 @@ MAX_BYTES = 20_000_000
 
 
 def permitted(member, task):
+    if member.role == 'client':
+        from .models import CreativeApproval
+        return (member.client_account_id == task.client_id and
+                CreativeApproval.objects.filter(task=task,stage='client_review').exists())
     if member.role in ('admin','manager'):
         return True
     if member.role == 'employee' and task.created_by_id == member.pk and ('social media manager' in member.job_title.lower() or 'assign_creative_tasks' in (member.permissions or [])):
