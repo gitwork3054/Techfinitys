@@ -29,6 +29,8 @@ class Member(models.Model):
     ROLE_CHOICES = [
         ('client','Client'),
         ('employee','Employee'),
+        ('video_editor','Video Editor'),
+        ('graphic_designer','Graphic Designer'),
         ('manager','Office Manager'),
         ('admin','Super Admin'),
     ]
