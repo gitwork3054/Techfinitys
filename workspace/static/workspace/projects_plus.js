@@ -271,6 +271,18 @@
         await load();
         if(response.id)openTaskDrawer(response.id,'references');
       },'Assign task');
+    const form=document.getElementById('tfModalForm');
+    const kindSelect=form?.querySelector('[name="kind"]');
+    const ownerSelect=form?.querySelector('[name="assignedTo"]');
+    if(kindSelect&&ownerSelect){
+      const sync=()=>{
+        const desired=kindSelect.value==='reel'?'video_editor':'graphic_designer';
+        [...ownerSelect.options].forEach(option=>{option.hidden=option.dataset.role!==desired;option.disabled=option.dataset.role!==desired;});
+        const first=[...ownerSelect.options].find(option=>option.dataset.role===desired);
+        ownerSelect.value=first?.value||'';
+      };
+      kindSelect.addEventListener('change',sync);sync();
+    }
   }
 
   function taskToolbar(projectId=''){
