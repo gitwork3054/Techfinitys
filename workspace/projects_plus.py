@@ -19,7 +19,7 @@ from .models import (
 )
 from .views import _context, _client_ids_for, _log
 
-STAFF = ('admin', 'manager', 'employee')
+STAFF = ('admin', 'manager', 'employee', 'video_editor', 'graphic_designer')
 MANAGERS = ('admin', 'manager')
 WIDGETS = {'stats', 'today', 'overdue', 'task_chart', 'team', 'issues', 'progress',
            'activity', 'approvals', 'timesheets', 'projects', 'shortcuts', 'calendar', 'updates'}
@@ -88,7 +88,7 @@ def _staff_for_project(project, member_id):
 
 def _can_edit_task(member, task):
     _staff(member)
-    if member.role == 'employee' and task.assigned_to_id not in (None, member.pk) and not task.assignees.filter(pk=member.pk).exists():
+    if member.role in ('employee','video_editor','graphic_designer') and task.assigned_to_id not in (None, member.pk) and not task.assignees.filter(pk=member.pk).exists():
         raise PermissionError('Task is assigned to another employee')
 
 
