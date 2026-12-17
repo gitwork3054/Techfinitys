@@ -38,7 +38,7 @@ def task_for(member, value):
     except (Task.DoesNotExist,ValueError,TypeError):
         raise ValueError('Task not found')
     if member.role=='client':
-        if task.client_id != member.client_account_id or not task.creative_approval or task.creative_approval.stage!='client_review':
+        if task.client_id != member.client_account_id or not CreativeApproval.objects.filter(task=task,stage='client_review').exists():
             raise PermissionError('Client review is not available')
     elif member.role in CREATIVE:
         if task.assigned_to_id != member.pk and not task.assignees.filter(pk=member.pk).exists():
@@ -134,7 +134,7 @@ def brief_draft(data):
         if not isinstance(answer,dict) or not isinstance(answer.get('brief'),str):
             return fallback
         return {'mode':'ai',**{k:answer.get(k,fallback[k]) for k in fallback if k!='mode'}}
-    except (ValueError,KeyError,ImportError,requests.RequestException):
+    except Exception:
         return fallback
 
 @require_http_methods(['GET','POST'])
@@ -155,8 +155,8 @@ def creative_studio(request):
                 return JsonResponse({'plans':[],'workload':[]})
             plans=CreativePlan.objects.filter(project__in=Project.objects.all()).select_related('project').prefetch_related('cycles')
             if member.role=='employee':
-                plans=plans.filter(project__client__client_assignments__employee=member,
-                                   project__client__client_assignments__active=True).distinct()
+                plans=plans.filter(project__client__assignments__employee=member,
+                                   project__client__assignments__active=True).distinct()
             return JsonResponse({'plans':[plan_json(p) for p in plans[:100]],
                                   'workload':workload(),'aiEnabled':bool(os.getenv('OPENAI_API_KEY'))})
         data=json.loads(request.body or '{}')
