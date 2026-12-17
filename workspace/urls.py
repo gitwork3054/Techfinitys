@@ -1,6 +1,8 @@
 from django.urls import path
-from . import views, operations, projects_plus, collaboration, google_signin, billing, activity_center, task_collab, push_notifications, zoho_import
+from . import views, operations, projects_plus, collaboration, google_signin, billing, activity_center, task_collab, push_notifications, zoho_import, task_references
 urlpatterns=[
+ path('api/task-references/<uuid:task_id>/',task_references.task_references,name='creative_task_references'),
+ path('api/task-references/<uuid:reference_id>/file/',task_references.download,name='creative_task_reference_file'),
  path('api/zoho/status/', zoho_import.status, name='zoho_import_status'),
  path('api/zoho/connect/', zoho_import.connect, name='zoho_import_connect'),
  path('api/zoho/callback/', zoho_import.callback, name='zoho_import_callback'),
