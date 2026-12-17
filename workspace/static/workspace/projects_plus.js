@@ -518,7 +518,9 @@
     const host=document.getElementById('tfTaskDrawerHost');if(!host)return;
     const t=state.tasks.find(x=>x.id===ui.detailTaskId);if(!t){host.innerHTML='';return;}
     const d=ui.detailData||{},loading=ui.detailLoading;
-    const tabs=[['overview','Overview'],['creative','Approval & feedback'],['references','References'],['comments','Comments'],['checklist','Checklist'],['activity','Activity']];
+    const creativeTask=(t.tags||[]).some(tag=>['post','reel','monthly'].includes(String(tag).toLowerCase())) ||
+      state.members.some(m=>String(m.id)===String(t.assignedTo)&&['video_editor','graphic_designer'].includes(m.role));
+    const tabs=[['overview','Overview'],...(creativeTask?[['creative','Approval & feedback']]:[]),['references','References'],['comments','Comments'],['checklist','Checklist'],['activity','Activity']];
     const dependency=state.tasks.find(x=>x.id===t.blockedBy);
     const canEdit=canChangeTask(t);
     const details=`<div class="tf-drawer-fields"><div><span>Status</span><strong>${statusPill(t.status)}</strong></div><div><span>Priority</span><strong>${statusPill(t.priority)}</strong></div><div><span>Owner</span><strong>${safe(teamName(t))}</strong></div><div><span>Project</span><strong>${safe(t.projectName||t.clientName)}</strong></div><div><span>Start date</span><strong>${date(t.startAt)}</strong></div><div><span>Due date</span><strong>${date(t.dueAt)}</strong></div><div><span>Estimate</span><strong>${Number(t.estimatedHours)||0} h</strong></div><div><span>Completion</span><strong>${t.percentComplete||0}%</strong></div></div>
