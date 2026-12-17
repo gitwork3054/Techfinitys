@@ -42,3 +42,12 @@
 
 .tf-studio-image-wrap .tf-studio-video{display:block;width:100%;max-height:310px;object-fit:contain;border:1px solid var(--border);border-radius:10px;background:#0b1021}
 .tf-studio-image-wrap .tf-studio-btn{margin-top:8px}
+
+
+.tf-studio-client-review{display:grid;gap:9px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--raised)}
+.tf-studio-client-review>strong{font-size:13px;color:var(--text)}
+.tf-studio-client-review>small{color:var(--muted);font-size:11px}
+.tf-studio-client-assets{display:flex;flex-wrap:wrap;align-items:start;gap:10px}
+.tf-studio-client-thumb{width:105px;height:115px;object-fit:cover;border-radius:9px;border:1px solid var(--border)}
+.tf-studio-client-video{width:min(240px,100%);max-height:200px;border-radius:9px;background:#101526}
+.tf-studio-filelink{font-size:12px;color:var(--accent);padding:8px;border:1px solid var(--border);border-radius:8px}
