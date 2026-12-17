@@ -147,8 +147,19 @@ async function renderTask(taskId){
   select.onchange=()=>{
    const ref=refs.find(x=>x.id===select.value);
    preview.replaceChildren();
-   if(!ref||ref.type!=='file'||!/\.(png|jpe?g|webp)(\?|$)/i.test(ref.label||''))return;
-   const img=document.createElement('img');img.src=ref.downloadUrl;img.alt=ref.label;img.title='Click to pin feedback';preview.append(img);
+   if(!ref||ref.type!=='file')return;
+   if(/\.(mp4|mov)(\?|$)/i.test(ref.label||'')){
+     const video=document.createElement('video');video.src=ref.downloadUrl+'?preview=1';
+     video.controls=true;video.preload='metadata';video.className='tf-studio-video';
+     preview.append(video);
+     const time=document.createElement('button');time.type='button';time.className='tf-studio-btn';
+     time.textContent='Use current video time';
+     time.onclick=()=>{form.elements.videoSecond.value=Math.round(video.currentTime||0)};
+     preview.append(time);
+     return;
+   }
+   if(!/\.(png|jpe?g|webp)(\?|$)/i.test(ref.label||''))return;
+   const img=document.createElement('img');img.src=ref.downloadUrl+'?preview=1';img.alt=ref.label;img.title='Click to pin feedback';preview.append(img);
    img.onclick=e=>{
     const b=img.getBoundingClientRect();
     form.elements.x.value=(((e.clientX-b.left)/b.width)*100).toFixed(1);
