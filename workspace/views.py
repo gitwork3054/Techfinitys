@@ -342,8 +342,12 @@ def workspace_api(request):
         if member.role in ('admin','manager'):
             members = Member.objects.select_related('user','manager__user','client_account').all()
         elif member.role == 'employee':
+            creative_team = Q(role__in=('video_editor','graphic_designer'),is_active=True) if (
+                'social media manager' in member.job_title.lower() or
+                'assign_creative_tasks' in (member.permissions or [])
+            ) else Q(pk=member.pk)
             members = Member.objects.select_related('user','manager__user','client_account').filter(
-                Q(pk=member.pk) | Q(client_assignments__client_id__in=client_ids)
+                Q(pk=member.pk) | Q(client_assignments__client_id__in=client_ids) | creative_team
             ).distinct()
         else:
             members = Member.objects.select_related('user','manager__user','client_account').filter(Q(pk=member.pk) | Q(client_assignments__client_id__in=client_ids)).distinct()
