@@ -18,7 +18,7 @@
     return d.toDateString()===today.toDateString() ? d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}) : d.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
   };
   const role = () => window.state?.ctx?.role || '';
-  const isStaff = () => ['admin','manager','employee'].includes(role());
+  const isStaff = () => ['admin','manager','employee','video_editor','graphic_designer'].includes(role());
   const me = () => window.state?.ctx?.id;
   const token = () => decodeURIComponent((document.cookie.split('; ').find(x=>x.startsWith('csrftoken='))||'').split('=')[1]||'');
   const photoMarkup = (url,name,extra='') => url ? `<img class="tf-chat-avatar ${extra}" src="${e(url)}" alt="${e(name)}" loading="lazy">` : `<span class="tf-chat-avatar ${extra}" aria-hidden="true">${e(initials(name))}</span>`;
