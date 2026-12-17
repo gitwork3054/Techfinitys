@@ -37,6 +37,8 @@ def _client_ids_for(member):
         return list(ClientAccount.objects.values_list('id', flat=True))
     if member.role == 'client':
         return [member.client_account_id] if member.client_account_id else []
+    if member.role in ('video_editor','graphic_designer'):
+        return list(Task.objects.filter(Q(assigned_to=member) | Q(assignees=member)).values_list('client_id',flat=True).distinct())
     return list(ClientAssignment.objects.filter(employee=member, active=True).values_list('client_id', flat=True))
 
 
@@ -59,7 +61,7 @@ def _can_access_member(actor, target):
     if actor.role == 'admin':
         return True
     if actor.role == 'manager':
-        return target.role in ('employee','client') or target.manager_id == actor.id or target.id == actor.id
+        return target.role in ('employee','video_editor','graphic_designer','client') or target.manager_id == actor.id or target.id == actor.id
     return actor.id == target.id
 
 
@@ -67,7 +69,7 @@ def _assigned_staff_member(client, member_id):
     """Validate personnel on a project belong to the client's delivery team."""
     if not member_id:
         return None
-    person = Member.objects.filter(pk=member_id, role__in=('admin', 'manager', 'employee'), is_active=True).first()
+    person = Member.objects.filter(pk=member_id, role__in=('admin', 'manager', 'employee', 'video_editor', 'graphic_designer'), is_active=True).first()
     if not person:
         raise ValueError('Staff member not found')
     if person.role == 'employee' and not ClientAssignment.objects.filter(client=client, employee=person, active=True).exists():
@@ -304,6 +306,36 @@ def workspace_api(request):
 
     client_ids = _client_ids_for(member)
     client_codes = _client_codes_for(member)
+    creative = member.role in ('video_editor','graphic_designer')
+    if creative and request.method == 'POST':
+        try:
+            intent = json.loads(request.body or '{}').get('action')
+        except (TypeError, ValueError):
+            intent = None
+        if intent != 'task_status':
+            return JsonResponse({'error':'Creative roles can update only their assigned task status'},status=403)
+
+    if creative and request.method == 'GET':
+        assigned = Task.objects.filter(Q(assigned_to=member)|Q(assignees=member)).distinct().select_related(
+            'client','project','task_list','assigned_to__user','created_by__user'
+        ).prefetch_related('assignees__user')
+        projects = Project.objects.filter(pk__in=assigned.exclude(project__isnull=True).values('project_id')).select_related('client')
+        clients = ClientAccount.objects.filter(pk__in=assigned.values('client_id'))
+        prefs = Record.objects.filter(id=f'pref:{member.pk}',space='personal',kind='preferences').values_list('data',flat=True).first() or {}
+        return JsonResponse({
+            'context': {'id':member.pk,'user':request.user.username,'name':request.user.get_full_name() or request.user.username,
+                'role':member.role,'roleLabel':member.get_role_display(),'permissions':[],
+                'preferences':prefs,'profilePhotoUrl':f'/api/collaboration/avatar/{member.pk}/' if member.profile_photo else '',
+                'clientIds':[str(x) for x in client_ids],'clientCodes':client_codes},
+            'clients':[_client_json(x) for x in clients],
+            'members':[_member_json(member)],
+            'assignments':[],'projects':[_project_json(x) for x in projects],
+            'tasks':[_task_json(x) for x in assigned],
+            'updates':[],'notes':[],'events':[],
+            'notifications':[{'id':n.id,'title':n.title,'body':n.body,'link':n.link,'read':bool(n.read_at),
+                'createdAt':n.created_at.isoformat()} for n in Notification.objects.filter(recipient=member)[:60]],
+            'activities':[],'records':[],
+        })
 
     if request.method == 'GET':
         clients = ClientAccount.objects.filter(id__in=client_ids).prefetch_related('assignments__employee__user')
@@ -475,7 +507,7 @@ def workspace_api(request):
                 if not _can_manage_people(member):
                     raise PermissionError('Only Office Managers and Super Admins can create employees')
                 role = data.get('role','employee')
-                if member.role == 'manager' and role not in ('employee','client'):
+                if member.role == 'manager' and role not in ('employee','video_editor','graphic_designer','client'):
                     raise PermissionError('Office Managers can create Employees and Client users only')
                 if role not in ROLES:
                     raise ValueError('Invalid role')
@@ -512,7 +544,7 @@ def workspace_api(request):
                     raise PermissionError('Cannot deactivate your own account')
                 if 'role' in data:
                     new_role = data['role']
-                    if new_role not in ('employee', 'manager', 'admin'):
+                    if new_role not in ('employee', 'video_editor', 'graphic_designer', 'manager', 'admin'):
                         raise ValueError('Invalid staff role')
                     if member.role != 'admin' and new_role != target.role:
                         raise PermissionError('Only Super Admin can change roles')
@@ -706,7 +738,7 @@ def workspace_api(request):
                     raise ValueError('Tags must be a list of up to 12 short labels')
                 t.tags=tags
                 assignee=Member.objects.filter(pk=data.get('assignedTo')).first() if data.get('assignedTo') else None
-                if assignee and assignee.role not in ('employee','manager','admin'):
+                if assignee and assignee.role not in ('employee','video_editor','graphic_designer','manager','admin'):
                     raise ValueError('Tasks can only be assigned to employees')
                 if assignee and assignee.role=='employee' and not ClientAssignment.objects.filter(client=client,employee=assignee,active=True).exists():
                     raise ValueError('Assign this employee to the client before assigning a task')
@@ -761,6 +793,8 @@ def workspace_api(request):
                 t = Task.objects.select_related('client').get(pk=data.get('id'))
                 old_status = t.status
                 if not _can_access_client(member,t.client) or member.role=='client': raise PermissionError('Permission denied')
+                if creative and t.assigned_to_id != member.pk and not t.assignees.filter(pk=member.pk).exists():
+                    raise PermissionError('This task is not assigned to you')
                 if member.role=='employee' and t.assigned_to_id not in (None,member.id) and not t.assignees.filter(pk=member.pk).exists(): raise PermissionError('This task is assigned to another employee')
                 next_status=data.get('status',t.status)
                 if next_status not in dict(Task.STATUS): raise ValueError('Invalid task status')
