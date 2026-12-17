@@ -527,7 +527,7 @@ def workspace_api(request):
                 u = User.objects.create_user(username=username, email=data.get('email',''), password=data['password'])
                 u.first_name = data.get('firstName',''); u.last_name = data.get('lastName',''); u.save()
                 client = ClientAccount.objects.filter(pk=data.get('clientId')).first() if data.get('clientId') else None
-                manager_obj = Member.objects.filter(pk=data.get('managerId')).first() if data.get('managerId') else (member if role=='employee' and member.role=='manager' else None)
+                manager_obj = Member.objects.filter(pk=data.get('managerId')).first() if data.get('managerId') else (member if role in ('employee','video_editor','graphic_designer') and member.role=='manager' else None)
                 m = Member.objects.create(
                     user=u, role=role, client_account=client if role=='client' else None, client=client.code if client and role=='client' else '',
                     manager=manager_obj, department=data.get('department',''), job_title=data.get('jobTitle',''), phone=data.get('phone',''),
