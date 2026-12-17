@@ -470,6 +470,8 @@ def projects_plus_api(request):
 
 @require_http_methods(['POST'])
 def project_feed_photo_upload(request):
+    if request.user.is_authenticated and getattr(getattr(request.user,'workspace_member',None),'role',None) in ('video_editor','graphic_designer'):
+        return JsonResponse({'error':'Not allowed for creative accounts'},status=403)
     """Post an update with an optional employee photo, scoped to its project."""
     try:
         from PIL import Image, UnidentifiedImageError
@@ -525,6 +527,8 @@ def project_feed_photo_upload(request):
 
 @require_http_methods(['GET'])
 def project_feed_photo(request, post_id):
+    if request.user.is_authenticated and getattr(getattr(request.user,'workspace_member',None),'role',None) in ('video_editor','graphic_designer'):
+        return HttpResponse('Permission denied',status=403)
     """Serve images through Django's membership and visibility checks."""
     try:
         member = _context(request)
@@ -550,6 +554,8 @@ def project_feed_photo(request, post_id):
 
 @require_http_methods(['POST'])
 def document_upload(request):
+    if request.user.is_authenticated and getattr(getattr(request.user,'workspace_member',None),'role',None) in ('video_editor','graphic_designer'):
+        return JsonResponse({'error':'Not allowed for creative accounts'},status=403)
     try:
         member = _context(request)
         project = _project(member, request.POST.get('projectId'))
@@ -575,6 +581,8 @@ def document_upload(request):
 
 @require_http_methods(['GET'])
 def document_download(request, document_id):
+    if request.user.is_authenticated and getattr(getattr(request.user,'workspace_member',None),'role',None) in ('video_editor','graphic_designer'):
+        return HttpResponse('Permission denied',status=403)
     try:
         member = _context(request)
     except PermissionError as exc:
@@ -593,6 +601,8 @@ def document_download(request, document_id):
 
 @require_http_methods(['GET'])
 def export_project_csv(request, kind):
+    if request.user.is_authenticated and getattr(getattr(request.user,'workspace_member',None),'role',None) in ('video_editor','graphic_designer'):
+        return HttpResponse('Permission denied',status=403)
     try:
         member = _context(request)
     except PermissionError as exc:
