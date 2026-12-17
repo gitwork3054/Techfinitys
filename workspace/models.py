@@ -500,3 +500,4 @@ from .billing_models import BillingProfile, InvoiceSequence, BillingSchedule, In
 from .task_collab_models import TaskComment, TaskChecklistItem  # noqa: E402,F401
 from .push_models import PushSubscription  # noqa: E402,F401
 from .zoho_import_models import ZohoProjectLink  # noqa: E402,F401
+from .task_reference_models import TaskReference  # noqa: E402,F401
