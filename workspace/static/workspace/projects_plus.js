@@ -193,7 +193,7 @@
   }
   function getFilteredTasks(projectId=''){
     const filters=Object.entries(ui.filters).filter(([k,v])=>v&&k!=='logic'&&k!=='search'&&v!=='all');
-    const q=stringValue(ui.filters.search);let rows=state.tasks.filter(t=>(!projectId||t.projectId===projectId)&&(!isEmployee()||isMyTask(t)));
+    const q=stringValue(ui.filters.search);let rows=state.tasks.filter(t=>(!projectId||t.projectId===projectId)&&(!isEmployee()||isMyTask(t)||(isSocialManager()&&String(t.createdBy)===String(roleId()))));
     if(q)rows=rows.filter(t=>[t.title,t.description,t.code,t.clientName,t.projectName,t.assignedName,(t.tags||[]).join(' ')].some(v=>stringValue(v).includes(q)));
     if(filters.length)rows=rows.filter(t=>ui.filters.logic==='any'?filters.some(([k,v])=>fieldMatch(t,k,v)):filters.every(([k,v])=>fieldMatch(t,k,v)));
     const sorts={dueAt:t=>t.dueAt||'9999',title:t=>t.title.toLowerCase(),status:t=>t.status,owner:t=>t.assignedName.toLowerCase(),priority:t=>({low:1,normal:2,high:3,urgent:4})[t.priority]||0,percent:t=>Number(t.percentComplete)||0,created:t=>t.createdAt||''};
