@@ -16,6 +16,7 @@
   const isManager = () => ['admin', 'manager'].includes(state.ctx?.role);
   const isEmployee = () => ['employee','video_editor','graphic_designer'].includes(state.ctx?.role);
   const isCreative = () => ['video_editor','graphic_designer'].includes(state.ctx?.role);
+  const isSocialManager = () => isManager() || (state.ctx?.role==='employee' && ((state.ctx?.jobTitle||'').toLowerCase().includes('social media manager') || (state.ctx?.permissions||[]).includes('assign_creative_tasks')));
   const isMyTask = t => String(t.assignedTo)===String(roleId()) || (t.assigneeIds||[]).some(id=>String(id)===String(roleId()));
   const canChangeTask = t => isManager() || (isEmployee() && isMyTask(t));
   const arr = key => state[key] || [];
@@ -218,6 +219,37 @@
     for(const el of document.querySelectorAll('[data-filter]'))ui.filters[el.dataset.filter]=el.value;
     ui.filters.logic=document.querySelector('input[name="tfLogic"]:checked')?.value||'all';ui.page=1;ui.drawer=false;render();
   }
+  function creativeTaskModal(){
+    if(!isSocialManager())return;
+    const available=state.members.filter(m=>['video_editor','graphic_designer'].includes(m.role)&&m.active!==false);
+    const projects=isManager()?state.projects:state.projects.filter(p=>(state.ctx?.clientIds||[]).includes(p.clientId));
+    if(!projects.length){alert('Assign the social media manager to a client project first.');return;}
+    if(!available.length){alert('Create a Video Editor or Graphic Designer account first.');return;}
+    formModal('Assign Reel / Post to Creative Team',
+      'The assigned editor or designer will see only their tasks. Add example links or files from the task References tab.',
+      `<label>Project<select name="projectId" required>${projects.map(p=>`<option value="${safe(p.id)}">${safe(p.clientName)} · ${safe(p.title)}</option>`).join('')}</select></label>
+      <label>Content type<select name="kind" required><option value="reel">Reel — Video Editor</option><option value="post">Post — Graphic Designer</option></select></label>
+      <label>Task name<input name="title" maxlength="220" required placeholder="e.g. Reel 4 – Product highlights"></label>
+      <label>Assign to<select name="assignedTo" required>${available.map(m=>`<option value="${m.id}" data-role="${m.role}">${safe(m.name)} · ${m.role==='video_editor'?'Video Editor':'Graphic Designer'}</option>`).join('')}</select></label>
+      <label>Brief / instructions<textarea name="description" maxlength="4000" rows="4" placeholder="What should the creative contain?"></textarea></label>
+      <div class="tf-form-grid"><label>Due date<input type="datetime-local" name="dueAt"></label>
+      <label>Priority<select name="priority"><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option><option value="low">Low</option></select></label></div>`,
+      async(form,fd)=>{
+        const data=Object.fromEntries(fd);
+        const person=available.find(m=>String(m.id)===String(data.assignedTo));
+        if(!person||(data.kind==='reel'&&person.role!=='video_editor')||(data.kind==='post'&&person.role!=='graphic_designer')){
+          throw Error('Select a Video Editor for reels or Graphic Designer for posts.');
+        }
+        const response=await fetchJSON('/api/workspace/',{
+          method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':decodeURIComponent(cookie('csrftoken'))},
+          body:JSON.stringify({action:'assign_creative_task',...data})
+        });
+        state.notice='Creative task assigned. Open it to add reference links or upload examples.';
+        await load();
+        if(response.id)openTaskDrawer(response.id,'references');
+      },'Assign task');
+  }
+
   function taskToolbar(projectId=''){
     const saved=arr('savedViews').filter(v=>v.module==='tasks');
     const active=Object.entries(ui.filters).filter(([k,v])=>v&&k!=='search'&&k!=='logic'&&v!=='all').length;
@@ -228,7 +260,7 @@
     </div><div class="tf-task-tools">
       ${isManager()?`<select aria-label="Group tasks" onchange="TFPlus.changeGroup(this.value)">${optionList([['none','No grouping'],['taskList','By task list'],['project','By project'],['status','By status'],['owner','By owner']],ui.groupBy,'Group by…')}</select>`:''}
       ${button('☷ List',"TFPlus.setView('list')",ui.view==='list'?'selected':'')}${button('▦ Kanban',"TFPlus.setView('board')",ui.view==='board'?'selected':'')}${button('▥ Gantt',"TFPlus.setView('gantt')",ui.view==='gantt'?'selected':'')}${isManager()?button('▤ Workload',"TFPlus.setView('workload')",ui.view==='workload'?'selected':''):''}
-      ${isManager()?button('＋ Add task',`TFPlus.taskEditor('','${projectId}')`,'primary'):isEmployee()&&!isCreative()&&projectId?button('＋ Add task',`TFPlus.employeeTaskEditor('${projectId}')`,'primary'):''}
+      ${isSocialManager()?button('＋ Assign Reel / Post','TFPlus.creativeTaskModal()','primary'):''}${isManager()?button('＋ Add task',`TFPlus.taskEditor('','${projectId}')`,'primary'):isEmployee()&&!isCreative()&&projectId?button('＋ Add task',`TFPlus.employeeTaskEditor('${projectId}')`,'primary'):''}
     </div></div>`;
   }
   // Draft entry lives *inside* the task table. Save on Enter or with the Add button;
@@ -1073,7 +1105,7 @@
     return oldLegacy(kind);
   }
 
-  const publicAPI={projects,tasks,dashboard,legacy:legacyPlus,openProject,backProjects,switchProjectTab,employeeTaskEditor,
+  const publicAPI={projects,tasks,dashboard,legacy:legacyPlus,openProject,backProjects,switchProjectTab,employeeTaskEditor,creativeTaskModal,
     sortProjects(key){ui.projectDesc=ui.projectSort===key?!ui.projectDesc:false;ui.projectSort=key;render()},
     changeProjectPage(delta){ui.projectPage=Math.max(1,ui.projectPage+delta);render()},
     setProjectFilter(key,value){ui[key]=value;if(key!=='projectPage')ui.projectPage=1;render();if(key==='projectQuery'){const el=document.querySelector('input[aria-label="Search projects"]');el?.focus();el?.setSelectionRange(value.length,value.length)}},
