@@ -654,6 +654,61 @@ def workspace_api(request):
                 _notify_client_team(client,f'Project updated: {p.title}',f'{p.get_status_display()} · {p.progress}% complete',exclude=member)
                 return JsonResponse({'ok':True})
 
+            # --- Social media manager assigns a reel/post to creative staff ---
+            if action == 'assign_creative_task':
+                authorised = member.role in ('admin','manager') or (
+                    member.role == 'employee' and (
+                        'social media manager' in member.job_title.strip().lower()
+                        or 'assign_creative_tasks' in (member.permissions or [])
+                    )
+                )
+                if not authorised:
+                    raise PermissionError('Only social media managers can assign creative tasks')
+                project = Project.objects.select_related('client').filter(pk=data.get('projectId')).first()
+                if not project or (member.role == 'employee' and not ClientAssignment.objects.filter(
+                    employee=member,client=project.client,active=True
+                ).exists()):
+                    raise PermissionError('Project must be accessible to the assigning manager')
+                creative = Member.objects.filter(
+                    pk=data.get('assignedTo'),role__in=('video_editor','graphic_designer'),
+                    is_active=True,user__is_active=True,
+                ).first()
+                if not creative:
+                    raise ValueError('Select an active Video Editor or Graphic Designer')
+                title = str(data.get('title') or '').strip()
+                if not 1 <= len(title) <= 220:
+                    raise ValueError('Task name must be 1–220 characters')
+                description = str(data.get('description') or '').strip()
+                if len(description) > 4000:
+                    raise ValueError('Brief must be 4000 characters or fewer')
+                priority = data.get('priority') or 'normal'
+                if priority not in dict(Task.PRIORITY):
+                    raise ValueError('Invalid priority')
+                due = parse_datetime(data.get('dueAt')) if data.get('dueAt') else None
+                if data.get('dueAt') and due is None:
+                    raise ValueError('Invalid due date')
+                kind = data.get('kind')
+                if kind not in ('reel','post'):
+                    raise ValueError('Choose a Reel or Post')
+                if kind == 'reel' and creative.role != 'video_editor':
+                    raise ValueError('Reels must be assigned to Video Editors')
+                if kind == 'post' and creative.role != 'graphic_designer':
+                    raise ValueError('Posts must be assigned to Graphic Designers')
+                task = Task.objects.create(
+                    client=project.client,project=project,assigned_to=creative,
+                    created_by=member,title=title,description=description,
+                    priority=priority,due_at=due,status='todo',client_visible=False,
+                    tags=[kind],
+                )
+                _log(member,'Assigned creative task',task,project.client,f'{title} to {creative.user.username}')
+                Notification.objects.create(
+                    recipient=creative,client=project.client,
+                    title=f'New {kind} task: {title}'[:220],
+                    body=f'Assigned by {request.user.get_full_name() or request.user.username}.',
+                    link=f'#tasks',
+                )
+                return JsonResponse({'ok':True,'id':str(task.pk)},status=201)
+
             # --- Employee self-service task creation (restricted to assigned clients) ---
             if action == 'self_create_task':
                 if member.role != 'employee':
