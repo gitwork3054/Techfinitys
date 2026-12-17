@@ -194,6 +194,11 @@ def operations_api(request):
     except PermissionError as exc:
         return JsonResponse({'error': str(exc)}, status=401)
 
+    if member.role in ('video_editor','graphic_designer'):
+        if request.method != 'GET':
+            return JsonResponse({'error':'Creative roles cannot modify operations'},status=403)
+        return JsonResponse({'attendance':[],'leaves':[],'timeEntries':[],'approvalRequests':[],
+            'supportTickets':[],'milestones':[],'salesLeads':[],'savedViews':[]})
     if request.method == 'GET':
         client_ids = _client_ids_for(member)
         staff = member.role in STAFF
