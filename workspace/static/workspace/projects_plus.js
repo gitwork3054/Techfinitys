@@ -417,6 +417,27 @@
       if(payload.action==='duplicate'&&result.id){closeTaskDrawer();openTaskDrawer(result.id)}
     }catch(ex){error(ex);}finally{ui.detailBusy=false;}
   }
+  async function addCreativeReference(event){
+    event.preventDefault();
+    const id=ui.detailTaskId,form=event.target;
+    if(!id||!form||isCreative())return;
+    const fd=new FormData(form);
+    const file=fd.get('file');
+    const hasFile=!!(file&&file.size);
+    const hasUrl=!!String(fd.get('url')||'').trim();
+    if(hasFile===hasUrl){alert('Add either one file or one link.');return;}
+    if(hasFile&&file.size>20000000){alert('Maximum file size is 20 MB.');return;}
+    const button=form.querySelector('[type="submit"]');
+    if(button)button.disabled=true;
+    try{
+      const response=await fetchJSON('/api/task-references/'+encodeURIComponent(id)+'/',{
+        method:'POST',body:fd,headers:{'X-CSRFToken':decodeURIComponent(cookie('csrftoken'))}
+      });
+      if(response.error)throw Error(response.error);
+      await refreshTaskDrawer();
+    }catch(error){alert(error.message);}
+    finally{if(button&&button.isConnected)button.disabled=false;}
+  }
   function addTaskComment(event){event.preventDefault();const form=event.target,body=form.querySelector('textarea')?.value||'';if(!body.trim())return;taskAction({action:'add_comment',body,isInternal:!!form.querySelector('[name="isInternal"]')?.checked});}
   function addChecklist(event){event.preventDefault();const name=event.target.querySelector('input')?.value||'';if(name.trim())taskAction({action:'add_check',title:name});}
   function toggleChecklist(id){taskAction({action:'toggle_check',checkId:id});}
@@ -427,7 +448,7 @@
     const host=document.getElementById('tfTaskDrawerHost');if(!host)return;
     const t=state.tasks.find(x=>x.id===ui.detailTaskId);if(!t){host.innerHTML='';return;}
     const d=ui.detailData||{},loading=ui.detailLoading;
-    const tabs=[['overview','Overview'],['comments','Comments'],['checklist','Checklist'],['activity','Activity']];
+    const tabs=[['overview','Overview'],['references','References'],['comments','Comments'],['checklist','Checklist'],['activity','Activity']];
     const dependency=state.tasks.find(x=>x.id===t.blockedBy);
     const canEdit=canChangeTask(t);
     const details=`<div class="tf-drawer-fields"><div><span>Status</span><strong>${statusPill(t.status)}</strong></div><div><span>Priority</span><strong>${statusPill(t.priority)}</strong></div><div><span>Owner</span><strong>${safe(teamName(t))}</strong></div><div><span>Project</span><strong>${safe(t.projectName||t.clientName)}</strong></div><div><span>Start date</span><strong>${date(t.startAt)}</strong></div><div><span>Due date</span><strong>${date(t.dueAt)}</strong></div><div><span>Estimate</span><strong>${Number(t.estimatedHours)||0} h</strong></div><div><span>Completion</span><strong>${t.percentComplete||0}%</strong></div></div>
@@ -437,8 +458,17 @@
     const commentForm=`<form class="tf-detail-form" onsubmit="TFPlus.addTaskComment(event)"><label for="tfDetailComment">Add a comment</label><textarea id="tfDetailComment" required maxlength="4000" rows="3" placeholder="Share an update or ask for feedback…"></textarea><div>${isStaff()?'<label class="tf-checklabel"><input type="checkbox" name="isInternal"> Internal only</label>':''}<button type="submit" class="tf-btn primary">Post comment</button></div></form>`;
     const checklist=d.checklist||[],finished=checklist.filter(x=>x.done).length;
     const checklistView=`<div class="tf-checklist-progress">${finished} of ${checklist.length} complete <span>${checklist.length?Math.round(finished/checklist.length*100):0}%</span><div><i style="width:${checklist.length?finished/checklist.length*100:0}%"></i></div></div>${checklist.map(c=>`<div class="tf-checklist-item"><label><input type="checkbox" ${c.done?'checked':''} ${canEdit?'':'disabled'} onchange="TFPlus.toggleChecklist('${c.id}')"><span class="${c.done?'done':''}">${safe(c.title)}</span></label>${isManager()?`<button type="button" onclick="TFPlus.deleteChecklist('${c.id}')" aria-label="Remove checklist item">×</button>`:''}</div>`).join('')||'<p class="tf-drawer-muted">No checklist items yet.</p>'}${canEdit?'<form class="tf-checklist-new" onsubmit="TFPlus.addChecklist(event)"><input type="text" maxlength="240" placeholder="Add checklist item…" required><button type="submit" class="tf-btn">Add ↵</button></form>':''}`;
+    const refs=(d.references||[]).map(r=>`<div class="tf-reference-item"><span>📎</span><div><strong>${safe(r.label)}</strong><small>${r.type==='file'?'Uploaded file':'Reference link'}</small></div><a href="${safe(r.type==='file'?r.downloadUrl:r.url)}" ${r.type==='file'?'download':'target="_blank" rel="noopener noreferrer"'}>Open ↗</a></div>`).join('')||'<p class="tf-drawer-muted">No references added. Add visual examples for this post or reel.</p>';
+    const referenceForm=!isCreative()&&isStaff()?`<form class="tf-reference-form" onsubmit="TFPlus.addCreativeReference(event)">
+      <label>Reference title <input name="label" maxlength="180" placeholder="Example: Reel editing style"></label>
+      <label>Example link <input type="url" name="url" placeholder="https://www.instagram.com/reel/..."></label>
+      <div class="tf-reference-divider">OR</div>
+      <label>Upload image, PDF or short video <input type="file" name="file" accept=".jpg,.jpeg,.png,.webp,.pdf,.mp4,.mov"></label>
+      <small>JPG, PNG, WebP, PDF, MP4 or MOV. Maximum 20 MB.</small>
+      <button type="submit" class="tf-btn primary">＋ Add reference</button></form>`:'';
+    const referenceView=`<div class="tf-drawer-section"><h4>Post / Reel reference examples</h4><p class="tf-drawer-muted">Creative briefs, example posts, video styles and inspiration links.</p>${refs}${referenceForm}</div>`;
     const activity=(d.activity||[]).map(a=>`<div class="tf-detail-activity"><i></i><div><strong>${safe(a.action)}</strong><p>${safe(a.detail)}</p><small>${safe(a.author)} · ${fmt(a.createdAt)}</small></div></div>`).join('')||'<p class="tf-drawer-muted">No activity recorded for this task.</p>';
-    const content=loading?'<div class="tf-drawer-loading">Loading task details…</div>':d.error?`<p class="tf-form-error">${safe(d.error)}</p>`:ui.detailTab==='overview'?details:ui.detailTab==='comments'?comments+commentForm:ui.detailTab==='checklist'?checklistView:activity;
+    const content=loading?'<div class="tf-drawer-loading">Loading task details…</div>':d.error?`<p class="tf-form-error">${safe(d.error)}</p>`:ui.detailTab==='overview'?details:ui.detailTab==='references'?referenceView:ui.detailTab==='comments'?comments+commentForm:ui.detailTab==='checklist'?checklistView:activity;
     host.innerHTML=`<div class="tf-detail-overlay" onclick="TFPlus.closeTaskDrawer()"></div><aside class="tf-detail-drawer" role="dialog" aria-modal="true" aria-label="Task details"><div class="tf-detail-top"><span>PROJECTS / TASK DETAILS</span><button type="button" onclick="TFPlus.closeTaskDrawer()" aria-label="Close details">✕</button></div><div class="tf-detail-heading"><div class="tf-id">${safe(t.code||'TASK')}</div><h2>${safe(t.title)}</h2><div>${statusPill(t.status)} ${statusPill(t.priority)}</div></div>
       <div class="tf-detail-actions">${isManager()?`<button onclick="TFPlus.closeTaskDrawer();TFPlus.taskEditor('${t.id}','','true')">✎ Edit task</button><button onclick="TFPlus.duplicateTask()">⧉ Duplicate</button>`:''}${isEmployee()&&canEdit&&t.status!=='completed'?`<button onclick="TFPlus.setTaskStatus('${t.id}','completed');TFPlus.closeTaskDrawer()">✓ Complete</button>`:''}</div>
       <nav class="tf-detail-tabs">${tabs.map(([key,label])=>`<button type="button" class="${ui.detailTab===key?'active':''}" onclick="TFPlus.taskDetailTab('${key}')">${label}${key==='comments'&&d.comments?.length?` <small>${d.comments.length}</small>`:''}</button>`).join('')}</nav><div class="tf-detail-content">${content}</div>
@@ -1054,7 +1084,7 @@
     toggleTask(id,checked){if(checked)ui.selected.add(id);else ui.selected.delete(id);render()},
     selectVisibleTasks(checked){const rows=getFilteredTasks(getProjectScope());const groups=new Map();const key=t=>ui.groupBy==='taskList'?(arr('taskLists').find(x=>x.id===t.taskListId)?.title||'General'):ui.groupBy==='project'?(t.projectName||'No project'):ui.groupBy==='status'?titleStatus(t.status):ui.groupBy==='owner'?teamName(t):'All tasks';for(const t of rows){const k=key(t);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t)}for(const t of [...groups.values()].flat().slice((ui.page-1)*25,ui.page*25)){if(checked)ui.selected.add(t.id);else ui.selected.delete(t.id)}render()},
     clearSelection(){ui.selected.clear();render()},bulkStatus,taskEditor,taskListModal,setTaskStatus,openStatusMenu,
-    openTaskDrawer,closeTaskDrawer,taskDetailTab,addTaskComment,addChecklist,toggleChecklist,deleteChecklist,updateDependency,duplicateTask,
+    openTaskDrawer,closeTaskDrawer,taskDetailTab,addTaskComment,addCreativeReference,addChecklist,toggleChecklist,deleteChecklist,updateDependency,duplicateTask,
     quickTaskKey,quickTaskButton,openTaskDatePicker,saveTaskDate,
     changeFilter,resetFilters,openFilters(){ui.drawer=true;render()},closeFilters(){ui.drawer=false;render()},applyFilters,
     saveTaskView,loadTaskView,smartSuggestions,configureWidgets,moveWidget,homeTaskFilter,moreHomeTasks,sortHomeTasks,dashboardDrilldown,setPhaseStatusFilter(value){ui.phaseStatusFilter=value;render()},teamModal,removeTeamMember,
