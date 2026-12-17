@@ -55,7 +55,7 @@ async function open(){
     '<div class="tf-studio-pair"><label>Content type<select name="kind"><option value="post">Post</option><option value="reel">Reel</option></select></label><label>Objective<input name="objective" value="Brand awareness" maxlength="160"></label></div>'+
     '<label>Topic<input name="topic" placeholder="e.g. Why businesses need a mobile app" maxlength="150" required></label>'+
     '<button type="submit" class="primary">Generate editable brief</button><textarea id="tfStudioDraft" rows="9" placeholder="Draft brief will appear here…" aria-label="Draft creative brief"></textarea>'+
-    button('Copy brief','TFCreativeStudio.copyBrief()')+'<p class="tf-studio-hint">'+(d.aiEnabled?'AI generation is enabled. Review every claim before using it.':'AI key not configured: the assistant will create a structured template, not AI-generated content.')+'</p></form></section>';
+    button('Copy brief','TFCreativeStudio.copyBrief()')+button('Assign task from brief','TFCreativeStudio.useBrief()','primary')+'<p class="tf-studio-hint">'+(d.aiEnabled?'AI generation is enabled. Review every claim before using it.':'AI key not configured: the assistant will create a structured template, not AI-generated content.')+'</p></form></section>';
   const tabs=[...document.querySelectorAll('[data-studiotab]')];
   tabs.forEach(t=>t.onclick=()=>{tabs.forEach(x=>x.classList.toggle('active',x===t));document.querySelectorAll('[data-studiopanel]').forEach(x=>x.hidden=x.dataset.studiopanel!==t.dataset.studiotab)});
   const f=document.getElementById('tfStudioPackageForm');
@@ -121,6 +121,14 @@ async function generate(){
  catch(e){msg(e.message,true)}
 }
 function copyBrief(){const text=document.getElementById('tfStudioDraft')?.value||'';if(text)navigator.clipboard?.writeText(text).then(()=>msg('Brief copied.'))}
+function useBrief(){
+ const text=document.getElementById('tfStudioDraft')?.value||'';
+ if(!text.trim())return msg('Create a brief first.',true);
+ if(!window.TFPlus?.creativeTaskModal)return msg('Task assignment is unavailable.',true);
+ window.TFPlus.creativeTaskModal();
+ const area=document.querySelector('#tfModalForm textarea[name="description"]');
+ if(area){area.value=text.slice(0,4000);area.focus()}
+}
 function approvalBadge(v){return ({draft:'Draft',manager_review:'Manager review',revision:'Revision requested',client_review:'Client review',approved:'Approved'})[v]||'Draft'}
 async function renderTask(taskId){
  const host=document.getElementById('tfCreativeTaskArea');if(!host||host.dataset.taskId!==taskId)return;
@@ -191,5 +199,5 @@ async function change(taskId,action){
  try{await api({action,taskId,note});await renderTask(taskId)}
  catch(e){msg(e.message,true,'tfStudioTaskMessage')}
 }
-window.TFCreativeStudio={open,openClient,clientDecision,generate,copyBrief,renderTask,change};
+window.TFCreativeStudio={open,openClient,clientDecision,generate,copyBrief,useBrief,renderTask,change};
 })();
