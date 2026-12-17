@@ -153,6 +153,11 @@ def creative_studio(request):
                     'taskId':str(r.task_id),'title':r.task.title,
                     'project':r.task.project.title if r.task.project else '',
                     'note':r.note,
+                    'references':[{'label':ref.label or ref.url[:120],
+                                   'type':'file' if ref.attachment else 'link',
+                                   'url':f'/api/task-references/{ref.pk}/file/?preview=1' if ref.attachment else ref.url,
+                                   'downloadUrl':f'/api/task-references/{ref.pk}/file/' if ref.attachment else ''}
+                                  for ref in r.task.creative_references.all()[:8]],
                 } for r in reviews]})
             if mode=='task':
                 task=task_for(member,request.GET.get('taskId'))
