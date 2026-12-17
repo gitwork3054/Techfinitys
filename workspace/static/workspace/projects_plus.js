@@ -295,6 +295,7 @@
     </div><div class="tf-task-tools">
       ${isManager()?`<select aria-label="Group tasks" onchange="TFPlus.changeGroup(this.value)">${optionList([['none','No grouping'],['taskList','By task list'],['project','By project'],['status','By status'],['owner','By owner']],ui.groupBy,'Group by…')}</select>`:''}
       ${button('☷ List',"TFPlus.setView('list')",ui.view==='list'?'selected':'')}${button('▦ Kanban',"TFPlus.setView('board')",ui.view==='board'?'selected':'')}${button('▥ Gantt',"TFPlus.setView('gantt')",ui.view==='gantt'?'selected':'')}${isManager()?button('▤ Workload',"TFPlus.setView('workload')",ui.view==='workload'?'selected':''):''}
+      ${isSocialManager()?button('✦ Creative Studio','TFCreativeStudio.open()'):''}
       ${isSocialManager()?button('＋ Assign Reel / Post','TFPlus.creativeTaskModal()','primary'):''}${isManager()?button('＋ Add task',`TFPlus.taskEditor('','${projectId}')`,'primary'):isEmployee()&&!isCreative()&&projectId?button('＋ Add task',`TFPlus.employeeTaskEditor('${projectId}')`,'primary'):''}
     </div></div>`;
   }
@@ -515,7 +516,7 @@
     const host=document.getElementById('tfTaskDrawerHost');if(!host)return;
     const t=state.tasks.find(x=>x.id===ui.detailTaskId);if(!t){host.innerHTML='';return;}
     const d=ui.detailData||{},loading=ui.detailLoading;
-    const tabs=[['overview','Overview'],['references','References'],['comments','Comments'],['checklist','Checklist'],['activity','Activity']];
+    const tabs=[['overview','Overview'],['creative','Approval & feedback'],['references','References'],['comments','Comments'],['checklist','Checklist'],['activity','Activity']];
     const dependency=state.tasks.find(x=>x.id===t.blockedBy);
     const canEdit=canChangeTask(t);
     const details=`<div class="tf-drawer-fields"><div><span>Status</span><strong>${statusPill(t.status)}</strong></div><div><span>Priority</span><strong>${statusPill(t.priority)}</strong></div><div><span>Owner</span><strong>${safe(teamName(t))}</strong></div><div><span>Project</span><strong>${safe(t.projectName||t.clientName)}</strong></div><div><span>Start date</span><strong>${date(t.startAt)}</strong></div><div><span>Due date</span><strong>${date(t.dueAt)}</strong></div><div><span>Estimate</span><strong>${Number(t.estimatedHours)||0} h</strong></div><div><span>Completion</span><strong>${t.percentComplete||0}%</strong></div></div>
@@ -535,11 +536,12 @@
       <button type="submit" class="tf-btn primary">＋ Add reference</button></form>`:'';
     const referenceView=`<div class="tf-drawer-section"><h4>Post / Reel reference examples</h4><p class="tf-drawer-muted">Creative briefs, example posts, video styles and inspiration links.</p>${refs}${referenceForm}</div>`;
     const activity=(d.activity||[]).map(a=>`<div class="tf-detail-activity"><i></i><div><strong>${safe(a.action)}</strong><p>${safe(a.detail)}</p><small>${safe(a.author)} · ${fmt(a.createdAt)}</small></div></div>`).join('')||'<p class="tf-drawer-muted">No activity recorded for this task.</p>';
-    const content=loading?'<div class="tf-drawer-loading">Loading task details…</div>':d.error?`<p class="tf-form-error">${safe(d.error)}</p>`:ui.detailTab==='overview'?details:ui.detailTab==='references'?referenceView:ui.detailTab==='comments'?comments+commentForm:ui.detailTab==='checklist'?checklistView:activity;
+    const content=loading?'<div class="tf-drawer-loading">Loading task details…</div>':d.error?`<p class="tf-form-error">${safe(d.error)}</p>`:ui.detailTab==='overview'?details:ui.detailTab==='creative'?`<div id="tfCreativeTaskArea" data-task-id="${safe(t.id)}"><p class="tf-drawer-muted">Loading approvals and feedback…</p></div>`:ui.detailTab==='references'?referenceView:ui.detailTab==='comments'?comments+commentForm:ui.detailTab==='checklist'?checklistView:activity;
     host.innerHTML=`<div class="tf-detail-overlay" onclick="TFPlus.closeTaskDrawer()"></div><aside class="tf-detail-drawer" role="dialog" aria-modal="true" aria-label="Task details"><div class="tf-detail-top"><span>PROJECTS / TASK DETAILS</span><button type="button" onclick="TFPlus.closeTaskDrawer()" aria-label="Close details">✕</button></div><div class="tf-detail-heading"><div class="tf-id">${safe(t.code||'TASK')}</div><h2>${safe(t.title)}</h2><div>${statusPill(t.status)} ${statusPill(t.priority)}</div></div>
       <div class="tf-detail-actions">${isManager()?`<button onclick="TFPlus.closeTaskDrawer();TFPlus.taskEditor('${t.id}','','true')">✎ Edit task</button><button onclick="TFPlus.duplicateTask()">⧉ Duplicate</button>`:''}${isEmployee()&&canEdit&&t.status!=='completed'?`<button onclick="TFPlus.setTaskStatus('${t.id}','completed');TFPlus.closeTaskDrawer()">✓ Complete</button>`:''}</div>
       <nav class="tf-detail-tabs">${tabs.map(([key,label])=>`<button type="button" class="${ui.detailTab===key?'active':''}" onclick="TFPlus.taskDetailTab('${key}')">${label}${key==='comments'&&d.comments?.length?` <small>${d.comments.length}</small>`:''}</button>`).join('')}</nav><div class="tf-detail-content">${content}</div>
       <footer class="tf-detail-footer"><span>Linked to ${safe(t.projectName||t.clientName)}</span><button type="button" onclick="TFPlus.closeTaskDrawer()">Close</button></footer></aside>`;
+    if(ui.detailTab==='creative'&&!loading&&!d.error)queueMicrotask(()=>window.TFCreativeStudio?.renderTask?.(t.id));
   }
 
   function taskWorkspace(projectId=''){
@@ -1151,7 +1153,7 @@
     toggleTask(id,checked){if(checked)ui.selected.add(id);else ui.selected.delete(id);render()},
     selectVisibleTasks(checked){const rows=getFilteredTasks(getProjectScope());const groups=new Map();const key=t=>ui.groupBy==='taskList'?(arr('taskLists').find(x=>x.id===t.taskListId)?.title||'General'):ui.groupBy==='project'?(t.projectName||'No project'):ui.groupBy==='status'?titleStatus(t.status):ui.groupBy==='owner'?teamName(t):'All tasks';for(const t of rows){const k=key(t);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t)}for(const t of [...groups.values()].flat().slice((ui.page-1)*25,ui.page*25)){if(checked)ui.selected.add(t.id);else ui.selected.delete(t.id)}render()},
     clearSelection(){ui.selected.clear();render()},bulkStatus,taskEditor,taskListModal,setTaskStatus,openStatusMenu,
-    openTaskDrawer,closeTaskDrawer,taskDetailTab,addTaskComment,addCreativeReference,addChecklist,toggleChecklist,deleteChecklist,updateDependency,duplicateTask,
+    getCreativeReferences(){return ui.detailData?.references||[]},openTaskDrawer,closeTaskDrawer,taskDetailTab,addTaskComment,addCreativeReference,addChecklist,toggleChecklist,deleteChecklist,updateDependency,duplicateTask,
     quickTaskKey,quickTaskButton,openTaskDatePicker,saveTaskDate,
     changeFilter,resetFilters,openFilters(){ui.drawer=true;render()},closeFilters(){ui.drawer=false;render()},applyFilters,
     saveTaskView,loadTaskView,smartSuggestions,configureWidgets,moveWidget,homeTaskFilter,moreHomeTasks,sortHomeTasks,dashboardDrilldown,setPhaseStatusFilter(value){ui.phaseStatusFilter=value;render()},teamModal,removeTeamMember,
