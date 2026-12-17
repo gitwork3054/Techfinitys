@@ -14,7 +14,8 @@
   };
   const isStaff = () => state.ctx?.role !== 'client';
   const isManager = () => ['admin', 'manager'].includes(state.ctx?.role);
-  const isEmployee = () => state.ctx?.role === 'employee';
+  const isEmployee = () => ['employee','video_editor','graphic_designer'].includes(state.ctx?.role);
+  const isCreative = () => ['video_editor','graphic_designer'].includes(state.ctx?.role);
   const isMyTask = t => String(t.assignedTo)===String(roleId()) || (t.assigneeIds||[]).some(id=>String(id)===String(roleId()));
   const canChangeTask = t => isManager() || (isEmployee() && isMyTask(t));
   const arr = key => state[key] || [];
@@ -227,7 +228,7 @@
     </div><div class="tf-task-tools">
       ${isManager()?`<select aria-label="Group tasks" onchange="TFPlus.changeGroup(this.value)">${optionList([['none','No grouping'],['taskList','By task list'],['project','By project'],['status','By status'],['owner','By owner']],ui.groupBy,'Group by…')}</select>`:''}
       ${button('☷ List',"TFPlus.setView('list')",ui.view==='list'?'selected':'')}${button('▦ Kanban',"TFPlus.setView('board')",ui.view==='board'?'selected':'')}${button('▥ Gantt',"TFPlus.setView('gantt')",ui.view==='gantt'?'selected':'')}${isManager()?button('▤ Workload',"TFPlus.setView('workload')",ui.view==='workload'?'selected':''):''}
-      ${isManager()?button('＋ Add task',`TFPlus.taskEditor('','${projectId}')`,'primary'):isEmployee()&&projectId?button('＋ Add task',`TFPlus.employeeTaskEditor('${projectId}')`,'primary'):''}
+      ${isManager()?button('＋ Add task',`TFPlus.taskEditor('','${projectId}')`,'primary'):isEmployee()&&!isCreative()&&projectId?button('＋ Add task',`TFPlus.employeeTaskEditor('${projectId}')`,'primary'):''}
     </div></div>`;
   }
   // Draft entry lives *inside* the task table. Save on Enter or with the Add button;
@@ -313,7 +314,7 @@
     const head=(field,label)=>`<button class="tf-column" onclick="TFPlus.sortTasks('${field}')">${label}${ui.sort===field?(ui.desc?' ↓':' ↑'):''}</button>`;
     let tr='';let previous='',previousListId='';
     for(const t of visible){const current=groupKey(t);if(group!=='none'&&current!==previous){
-      if(previous&&projectId&&(isManager()||isEmployee())&&group==='taskList')tr+=quickTaskRow(projectId,previousListId,previous);
+      if(previous&&projectId&&(isManager()||(isEmployee()&&!isCreative()))&&group==='taskList')tr+=quickTaskRow(projectId,previousListId,previous);
       previous=current;previousListId=t.taskListId||'';
       tr+=`<tr class="tf-group-row"><td colspan="11">⌄ <strong>${safe(current)}</strong> <small>${groups.get(current)?.length||0} tasks</small></td></tr>`;
     }
@@ -328,7 +329,7 @@
         <td>${t.estimatedHours?`${t.estimatedHours}h`:'—'}</td><td>${statusPill(t.priority)}</td></tr>`;
     }
     // Keep one entry row at the end of each task list, as in spreadsheet-style project tools.
-    if(isManager()||isEmployee())tr+=quickTaskRow(projectId,group==='taskList'?previousListId:'',group==='taskList'?previous:'General');
+    if(isManager()||(isEmployee()&&!isCreative()))tr+=quickTaskRow(projectId,group==='taskList'?previousListId:'',group==='taskList'?previous:'General');
     return `<section class="tf-pane tf-list-pane"><div class="tf-list-title"><span>Group by: <b>${safe(group==='taskList'?'Task List':group==='none'?'None':group)}</b> · ${fmtCount(all)} tasks</span>${isManager()&&projectId?button('＋ Add task list',`TFPlus.taskListModal('${projectId}')`):''}</div>
       ${ui.selected.size&&isManager()?`<div class="tf-bulk-bar"><b>${ui.selected.size} selected</b>${button('Mark completed',"TFPlus.bulkStatus('completed')",'primary')}${button('In progress',"TFPlus.bulkStatus('in_progress')")}${button('Clear',"TFPlus.clearSelection()")}</div>`:''}
       <div class="tf-table-scroll"><table class="tf-grid tf-task-table"><thead><tr><th class="tf-check-td">${isManager()?`<input type="checkbox" aria-label="Select visible tasks" onchange="TFPlus.selectVisibleTasks(this.checked)">`:''}</th><th>ID</th><th>${head('title','Task name')}</th><th>Project</th><th>${head('owner','Owner')}</th><th>${head('status','Status')}</th><th>Tags</th><th>Start date</th><th>${head('dueAt','Due date')}</th><th>Duration</th><th>${head('priority','Priority')}</th></tr></thead><tbody>${tr||`<tr><td colspan="11">${empty('No tasks found','Change filters or create your first task.')}</td></tr>`}</tbody></table></div>
@@ -451,7 +452,7 @@
   function tasks(){return `${header(isEmployee()?'My tasks':'Tasks',isEmployee()?'Your assigned tasks, deadlines, and progress. Select any row to open its details.':'Plan, group, assign, filter and deliver every work item.',isManager()?`<a class="tf-btn" href="/api/project-export/tasks/">↓ Export tasks</a>`:'')}${taskWorkspace('')}`}
 
   function employeeTaskEditor(projectId=''){
-    if(!isEmployee())return;
+    if(!isEmployee()||isCreative())return;
     const project=projectBy(projectId);
     if(!project)return;
     formModal('Add my task',
@@ -489,7 +490,7 @@
     const client=p?.clientId||t.clientId||state.clients[0]?.id||'';
     const projects=state.projects.filter(x=>x.clientId===client);
     const lists=taskLists(p?.id||t.projectId);
-    const members=state.members.filter(m=>['employee','manager','admin'].includes(m.role));
+    const members=state.members.filter(m=>['employee','video_editor','graphic_designer','manager','admin'].includes(m.role));
     const chosen=new Set((t.assigneeIds||[]).map(String));
     formModal(id?'Edit task':'New task','Changes are saved directly to the project and notify the assigned employee.',
       `<label>Task name<input name="title" maxlength="220" value="${safe(t.title)}" required></label>
