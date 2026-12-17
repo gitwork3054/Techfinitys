@@ -46,7 +46,7 @@ async function open(){
     '<div class="tf-studio-pair"><label>Graphic Designer<select name="designerId"><option value="">Select designer</option>'+options(filtered('graphic_designer'),plan?.designerId)+'</select></label><label>Video Editor<select name="editorId"><option value="">Select editor</option>'+options(filtered('video_editor'),plan?.editorId)+'</select></label></div>'+
     '<label class="tf-studio-toggle"><input type="checkbox" name="enabled" '+(plan?.enabled===false?'':'checked')+'> Enable this monthly package</label>'+
     '<div class="tf-studio-actions"><button type="submit" class="primary">Save package</button><label class="tf-studio-month-label">Generate month <input id="tfStudioMonth" type="month" value="'+new Date().toISOString().slice(0,7)+'"></label>'+button('Create monthly tasks','TFCreativeStudio.generate()')+'</div>'+
-    '<p class="tf-studio-hint">Generating a month is duplicate-safe. Changes to the package affect future months, not existing tasks.</p>'+
+    '<p class="tf-studio-hint">Monthly tasks are duplicate-safe. Enable a scheduled generator for unattended creation; until then use Create monthly tasks. Package changes affect future months.</p>'+
    '</form></section>'+
    '<section class="tf-studio-panel" data-studiopanel="team" hidden><div class="tf-studio-workload">'+
     people.map(x=>'<div class="tf-studio-person"><span><strong>'+esc(x.name)+'</strong><small>'+esc(x.role==='video_editor'?'Video Editor':'Graphic Designer')+'</small></span><b>'+x.openTasks+' open</b></div>').join('')+
