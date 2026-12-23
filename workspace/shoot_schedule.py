@@ -101,6 +101,10 @@ def shoot_schedule(request):
                         booking.status='cancelled'
                         booking.updated_by=member
                         booking.save(update_fields=['status','updated_by','updated_at'])
+                        booking.task.status='on_hold'
+                        booking.task.start_at=None
+                        booking.task.due_at=None
+                        booking.task.save(update_fields=['status','start_at','due_at','updated_at'])
                         _log(member,'Cancelled shoot',booking.task,booking.project.client,booking.event.title)
                         _notify(booking,member,'cancelled')
                     return JsonResponse({'ok':True,'shoot':_details(booking)})
@@ -147,6 +151,8 @@ def shoot_schedule(request):
                     requirements=requirements,updated_by=member)
                 action_label='scheduled'
             else:
+                previous_editor_id=booking.editor_id
+                previously_cancelled=booking.status=='cancelled'
                 event=booking.event
                 event.title='Shoot · '+title[:210]
                 event.start_at=start;event.end_at=end;event.description=note;event.owner=editor
@@ -155,11 +161,21 @@ def shoot_schedule(request):
                 task=booking.task
                 task.title=event.title;task.description=note;task.assigned_to=editor
                 task.start_at=start;task.due_at=end
-                task.save(update_fields=['title','description','assigned_to','start_at','due_at','updated_at'])
+                if previously_cancelled:
+                    task.status='todo'
+                task.save(update_fields=['title','description','assigned_to','start_at','due_at','status','updated_at'] if previously_cancelled
+                          else ['title','description','assigned_to','start_at','due_at','updated_at'])
                 booking.editor=editor;booking.location=location;booking.contact=contact
                 booking.requirements=requirements;booking.status='scheduled';booking.updated_by=member
                 booking.save()
                 action_label='rescheduled'
+                if previous_editor_id!=editor.pk and previous_editor_id!=member.pk:
+                    former=Member.objects.filter(pk=previous_editor_id,is_active=True,user__is_active=True).first()
+                    if former:
+                        Notification.objects.create(recipient=former,client=project.client,
+                            title=f'Shoot reassigned: {event.title}'[:220],
+                            body='This shoot has been assigned to a different editor.',
+                            link='#calendar')
             _log(member,'Shoot '+action_label,booking.task,project.client,event.title)
             _notify(booking,member,action_label)
             return JsonResponse({'ok':True,'shoot':_details(booking)},status=201 if action=='schedule' else 200)
