@@ -31,7 +31,7 @@
   menus.client = ['overview','projects','milestones','tasks','updates','approvals','tickets','calendar','content','deliverables','files','invoices','notes','settings'];
   // Employee navigation: keep only daily work; management is reserved for managers and admins.
   menus.employee = ['overview','tasks','projects','attendance','timesheets','leaves','calendar','updates','files','settings'];
-  menus.video_editor = ['tasks','attendance','leaves','settings'];
+  menus.video_editor = ['tasks','calendar','attendance','leaves','settings'];
   menus.graphic_designer = ['tasks','attendance','leaves','settings'];
   menus.manager = ['overview','leads','clients','team','assignments','projects','milestones','tasks','attendance','timesheets','leaves','approvals','tickets','updates','calendar','deliverables','content','shoots','files','invoices','reports','audit','workflows','settings'];
   menus.admin = [...menus.manager];
