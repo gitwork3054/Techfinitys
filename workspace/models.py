@@ -502,3 +502,4 @@ from .push_models import PushSubscription  # noqa: E402,F401
 from .zoho_import_models import ZohoProjectLink  # noqa: E402,F401
 from .task_reference_models import TaskReference  # noqa: E402,F401
 from .creative_studio_models import CreativePlan, CreativeCycle, CreativeApproval, CreativeFeedback  # noqa: E402,F401
+from .shoot_models import ShootBooking  # noqa: E402,F401
