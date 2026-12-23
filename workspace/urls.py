@@ -1,6 +1,7 @@
 from django.urls import path
-from . import views, operations, projects_plus, collaboration, google_signin, billing, activity_center, task_collab, push_notifications, zoho_import, task_references, creative_studio
+from . import views, operations, projects_plus, collaboration, google_signin, billing, activity_center, task_collab, push_notifications, zoho_import, task_references, creative_studio, shoot_schedule
 urlpatterns=[
+ path('api/shoot-schedule/',shoot_schedule.shoot_schedule,name='shoot_schedule'),
  path('api/creative-studio/',creative_studio.creative_studio,name='creative_studio'),
  path('api/task-references/<uuid:task_id>/',task_references.task_references,name='creative_task_references'),
  path('api/task-references/<uuid:reference_id>/file/',task_references.download,name='creative_task_reference_file'),
