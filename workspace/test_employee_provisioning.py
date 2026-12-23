@@ -273,3 +273,8 @@ class BrowserPushSubscriptionTests(TestCase):
         self.assertEqual(response.status_code,200)
         self.assertEqual(response['Service-Worker-Allowed'],'/')
         self.assertIn(b'showNotification',response.content)
+
+
+# The Render build selects this test module explicitly; include shoot scheduling
+# regression checks so every CRM deployment verifies editor assignment isolation.
+from .test_shoot_schedule import ShootScheduleTests  # noqa: F401,E402
