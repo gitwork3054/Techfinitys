@@ -1,0 +1,36 @@
+
+/* Shoot planner — clean, one-dialog operational workflow */
+.tf-shoot-shell{max-width:720px;color:var(--text);display:grid;gap:14px}
+.tf-shoot-intro h2{font-size:24px;letter-spacing:-.035em;margin:6px 0}
+.tf-shoot-intro p,.tf-shoot-muted,.tf-shoot-hint{font-size:12px;color:var(--muted);line-height:1.55}
+.tf-shoot-feedback{min-height:0;margin:0;font-size:12px;font-weight:700;color:var(--accent)}
+.tf-shoot-feedback:empty{display:none}
+.tf-shoot-feedback.error{color:#d75d74}
+.tf-shoot-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.tf-shoot-head span{font-size:12px;color:var(--muted)}
+.tf-shoot-primary,.tf-shoot-form-actions button{border:1px solid var(--border);background:var(--raised);color:var(--text);border-radius:9px;padding:10px 14px;font-size:12px;font-weight:750;cursor:pointer}
+.tf-shoot-primary{background:var(--accent)!important;border-color:transparent!important;color:#fff!important}
+.tf-shoot-list{display:grid;gap:10px;max-height:60vh;overflow-y:auto;padding:2px}
+.tf-shoot-card{border:1px solid var(--border);border-radius:13px;padding:15px;background:var(--raised);display:grid;gap:9px}
+.tf-shoot-card h3{font-size:15px;margin:0;color:var(--text)}
+.tf-shoot-meta{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.tf-shoot-meta small{font-size:11px;color:var(--muted)}
+.tf-shoot-chip{border-radius:40px;padding:3px 9px;color:#176a54;background:rgba(83,203,164,.16);font-size:10px;text-transform:capitalize;font-weight:800}
+.tf-shoot-chip.muted{color:var(--muted);background:var(--accent-soft)}
+.tf-shoot-points{display:flex;gap:9px 18px;flex-wrap:wrap;font-size:12px;color:var(--text)}
+.tf-shoot-card p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.tf-shoot-brief{white-space:pre-wrap;max-height:120px;overflow-y:auto}
+.tf-shoot-actions{display:flex;gap:8px;flex-wrap:wrap}
+.tf-shoot-actions button{border:1px solid var(--border);background:transparent;color:var(--text);border-radius:8px;padding:7px 10px;font-size:11px;font-weight:700;cursor:pointer}
+.tf-shoot-actions .tf-shoot-cancel{color:#d35b6d}
+.tf-shoot-history{margin-top:8px;border-top:1px solid var(--border);padding:13px 0}
+.tf-shoot-history summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--muted)}
+.tf-shoot-history .tf-shoot-card{margin-top:9px}
+.tf-shoot-empty{padding:22px;border:1px dashed var(--border);border-radius:12px;font-size:12px;color:var(--muted);text-align:center}
+.tf-shoot-form{display:grid;gap:12px}
+.tf-shoot-form label{display:grid;gap:6px;font-size:12px;font-weight:700;color:var(--text)}
+.tf-shoot-form input,.tf-shoot-form select,.tf-shoot-form textarea{width:100%;min-width:0;max-width:100%;background:var(--field);color:var(--text);border:1px solid var(--border);border-radius:9px;font:inherit;font-size:12px;padding:10px 12px}
+.tf-shoot-form textarea{resize:vertical}
+.tf-shoot-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tf-shoot-form-actions{display:flex;justify-content:flex-end;gap:9px}
+@media(max-width:600px){.tf-shoot-pair{grid-template-columns:1fr}.tf-shoot-head{align-items:start;flex-wrap:wrap}}
