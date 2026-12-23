@@ -102,9 +102,13 @@ function render(state){
    const cls=['meeting','shoot','deadline','review','reminder','task','other'].includes(entry.type)?entry.type:'other';
    const content=(entry.kind==='task'?'<span class="tf-plan-time" aria-hidden="true">☑</span>':entry.time?'<span class="tf-plan-time">'+esc(entry.time)+'</span>':'<span class="tf-plan-time">◆</span>')+
     '<span class="tf-plan-title">'+(entry.kind==='task'?'Due · ':'')+esc(entry.title)+'</span>';
-   return '<button type="button" class="tf-plan-event tf-plan-'+cls+'" title="'+esc(entry.title+' · '+entry.client)+'" onclick="TFCalendarPlanner.open('+esc(JSON.stringify(entry.kind))+','+esc(JSON.stringify(entry.id))+')">'+content+'</button>';
+   const role=state.ctx?.role;
+   const taskIsShoot=entry.kind==='task'&&Array.isArray(entry.record.tags)&&entry.record.tags.includes('shoot');
+   const canDrag=entry.kind==='task'?!taskIsShoot&&['admin','manager','employee'].includes(role):['admin','manager'].includes(role);
+   const dragAttrs=canDrag?' draggable="true" data-drag-kind="'+(entry.kind==='task'?'task-date':'event-date')+'" data-drag-id="'+esc(entry.id)+'" title="Drag to reschedule · '+esc(entry.title)+'"':' title="'+esc(entry.title+' · '+entry.client)+'"';
+   return '<button type="button" class="tf-plan-event tf-plan-'+cls+'"'+dragAttrs+' onclick="TFCalendarPlanner.open('+esc(JSON.stringify(entry.kind))+','+esc(JSON.stringify(entry.id))+')">'+content+'</button>';
   }).join('');
-  cells.push('<div class="tf-plan-day'+(out?' is-outside':'')+(day===nowKey?' is-today':'')+'">'+
+  cells.push('<div class="tf-plan-day'+(out?' is-outside':'')+(day===nowKey?' is-today':'')+'" data-drop-kind="calendar-date" data-drop-date="'+day+'">'+
     '<div class="tf-plan-day-head"><span class="tf-plan-day-number">'+date.getDate()+'</span>'+
     (['client','video_editor','graphic_designer'].includes(state.ctx?.role)?'':'<button type="button" class="tf-plan-add" aria-label="Schedule on '+day+'" title="Add event" onclick="TFCalendarPlanner.schedule('+esc(JSON.stringify(day))+')">+</button>')+
     '</div><div class="tf-plan-events">'+body+'</div>'+
