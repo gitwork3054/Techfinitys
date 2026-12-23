@@ -365,11 +365,11 @@ def workspace_api(request):
         elif member.role == 'employee':
             notes = notes.filter(Q(visibility__in=['client','team']) | Q(visibility='private', author=member))
         if member.role in ('admin','manager'):
-            events = CalendarEvent.objects.all()
+            events = CalendarEvent.objects.exclude(shoot_booking__status='cancelled')
         elif member.role == 'client':
-            events = CalendarEvent.objects.filter(client_id__in=client_ids)
+            events = CalendarEvent.objects.filter(client_id__in=client_ids).exclude(event_type='shoot')
         else:
-            events = CalendarEvent.objects.filter(Q(client_id__in=client_ids) | Q(client__isnull=True, attendees=member))
+            events = CalendarEvent.objects.filter(Q(client_id__in=client_ids) | Q(client__isnull=True, attendees=member)).exclude(shoot_booking__status='cancelled')
         events = events.select_related('client','owner__user').prefetch_related('attendees')
         notifications = Notification.objects.filter(recipient=member)[:100]
         # Audit details may mention internal task or note titles. Clients see only
