@@ -1,0 +1,25 @@
+/* Native drag surfaces stay visually quiet until the person actively drags. */
+html[data-theme] main#mainContent .tf-kanban-card[draggable="true"]{cursor:grab;touch-action:pan-y}
+html[data-theme] main#mainContent .tf-kanban-card[draggable="true"]:active{cursor:grabbing}
+html[data-theme] main#mainContent .tf-kanban-lane.tf-drag-hover,
+html[data-theme] main#mainContent .tf-plan-day.tf-drag-hover,
+html[data-theme] .tf-reference-form.tf-drag-hover{
+  background:color-mix(in srgb,var(--accent) 11%,var(--raised))!important;
+  box-shadow:inset 0 0 0 2px var(--accent)!important;
+  outline:0!important;
+}
+html[data-theme] main#mainContent .tf-kanban-card.tf-is-dragging,
+html[data-theme] main#mainContent .tf-plan-event.tf-is-dragging{opacity:.46;filter:saturate(.65)}
+html[data-theme] main#mainContent .tf-plan-event[draggable="true"]{cursor:grab}
+html[data-theme] main#mainContent .tf-plan-day.tf-drag-saving,
+html[data-theme] main#mainContent .tf-kanban-lane.tf-drag-saving{opacity:.76;pointer-events:none}
+.tf-drag-toast{
+  position:fixed;right:22px;bottom:22px;z-index:20000;
+  background:var(--panel,#182135);color:var(--text,#fff);border:1px solid var(--border,#556);
+  border-radius:11px;padding:12px 16px;max-width:min(380px,calc(100vw - 32px));
+  box-shadow:0 16px 36px rgba(0,0,0,.23);
+  font-size:12px;font-weight:700;
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-theme] .tf-kanban-card[draggable],html[data-theme] .tf-plan-event[draggable]{transition:none!important}
+}
