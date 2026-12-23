@@ -297,7 +297,7 @@
     </div><div class="tf-task-tools">
       ${isManager()?`<select aria-label="Group tasks" onchange="TFPlus.changeGroup(this.value)">${optionList([['none','No grouping'],['taskList','By task list'],['project','By project'],['status','By status'],['owner','By owner']],ui.groupBy,'Group by…')}</select>`:''}
       ${button('☷ List',"TFPlus.setView('list')",ui.view==='list'?'selected':'')}${button('▦ Kanban',"TFPlus.setView('board')",ui.view==='board'?'selected':'')}${button('▥ Gantt',"TFPlus.setView('gantt')",ui.view==='gantt'?'selected':'')}${isManager()?button('▤ Workload',"TFPlus.setView('workload')",ui.view==='workload'?'selected':''):''}
-      ${isSocialManager()?button('✦ Creative Studio','TFCreativeStudio.open()'):''}
+      ${(isSocialManager()||state.ctx?.role==='video_editor')?button(isSocialManager()?'◷ Shoots':'◷ My Shoots','TFShoots.open()'):''}${isSocialManager()?button('✦ Creative Studio','TFCreativeStudio.open()'):''}
       ${isSocialManager()?button('＋ Assign Reel / Post','TFPlus.creativeTaskModal()','primary'):''}${isManager()?button('＋ Add task',`TFPlus.taskEditor('','${projectId}')`,'primary'):isEmployee()&&!isCreative()&&projectId?button('＋ Add task',`TFPlus.employeeTaskEditor('${projectId}')`,'primary'):''}
     </div></div>`;
   }
