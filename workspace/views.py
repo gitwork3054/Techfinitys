@@ -322,6 +322,7 @@ def workspace_api(request):
         projects = Project.objects.filter(pk__in=assigned.exclude(project__isnull=True).values('project_id')).select_related('client')
         clients = ClientAccount.objects.filter(pk__in=assigned.values('client_id'))
         prefs = Record.objects.filter(id=f'pref:{member.pk}',space='personal',kind='preferences').values_list('data',flat=True).first() or {}
+        shoot_events = CalendarEvent.objects.filter(shoot_booking__editor=member,shoot_booking__status='scheduled').select_related('client','owner__user').prefetch_related('attendees') if member.role=='video_editor' else CalendarEvent.objects.none()
         return JsonResponse({
             'context': {'id':member.pk,'user':request.user.username,'name':request.user.get_full_name() or request.user.username,
                 'role':member.role,'roleLabel':member.get_role_display(),'jobTitle':member.job_title,'permissions':[],
@@ -331,7 +332,7 @@ def workspace_api(request):
             'members':[_member_json(member)],
             'assignments':[],'projects':[_project_json(x) for x in projects],
             'tasks':[_task_json(x) for x in assigned],
-            'updates':[],'notes':[],'events':[],
+            'updates':[],'notes':[],'events':[_event_json(e) for e in shoot_events],
             'notifications':[{'id':n.id,'title':n.title,'body':n.body,'link':n.link,'read':bool(n.read_at),
                 'createdAt':n.created_at.isoformat()} for n in Notification.objects.filter(recipient=member)[:60]],
             'activities':[],'records':[],
