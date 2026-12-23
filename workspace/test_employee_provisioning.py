@@ -278,3 +278,5 @@ class BrowserPushSubscriptionTests(TestCase):
 # The Render build selects this test module explicitly; include shoot scheduling
 # regression checks so every CRM deployment verifies editor assignment isolation.
 from .test_shoot_schedule import ShootScheduleTests  # noqa: F401,E402
+
+from .test_drag_drop import DragDropTests  # noqa: F401,E402
