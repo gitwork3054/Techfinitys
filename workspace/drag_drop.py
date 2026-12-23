@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
-from .models import Task, CalendarEvent, Notification, ClientAssignment
+from .models import Task, CalendarEvent, Notification, ClientAssignment, Member
 from .views import _context, _log
 from .creative_studio import manager as can_manage_creative, scoped_project
 from .shoot_schedule import _conflict
@@ -107,7 +107,7 @@ def drag_drop(request):
                 if event.owner_id:
                     ids.add(event.owner_id)
                 ids.discard(member.pk)
-                for recipient in event.attendees.model.objects.filter(pk__in=ids, is_active=True, user__is_active=True).exclude(role='client'):
+                for recipient in Member.objects.filter(pk__in=ids, is_active=True, user__is_active=True).exclude(role='client'):
                     Notification.objects.create(
                         recipient=recipient, client=event.client,
                         title=f'Event moved: {event.title}'[:220],
