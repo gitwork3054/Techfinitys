@@ -23,7 +23,7 @@ function list(state){
  (state.tasks||[]).forEach(t=>{
   // Employees see reminders for their own assignments, while admins and
   // managers can see all accessible tasks. Client visibility is API-scoped.
-  if(state.ctx?.role==='employee'){
+  if(['employee','video_editor','graphic_designer'].includes(state.ctx?.role)){
     const mine=String(t.assignedTo||'')===String(state.ctx.id)||
       (Array.isArray(t.assigneeIds)&&t.assigneeIds.some(id=>String(id)===String(state.ctx.id)));
     if(!mine)return;
@@ -106,7 +106,7 @@ function render(state){
   }).join('');
   cells.push('<div class="tf-plan-day'+(out?' is-outside':'')+(day===nowKey?' is-today':'')+'">'+
     '<div class="tf-plan-day-head"><span class="tf-plan-day-number">'+date.getDate()+'</span>'+
-    (state.ctx?.role==='client'?'':'<button type="button" class="tf-plan-add" aria-label="Schedule on '+day+'" title="Add event" onclick="TFCalendarPlanner.schedule('+esc(JSON.stringify(day))+')">+</button>')+
+    (['client','video_editor','graphic_designer'].includes(state.ctx?.role)?'':'<button type="button" class="tf-plan-add" aria-label="Schedule on '+day+'" title="Add event" onclick="TFCalendarPlanner.schedule('+esc(JSON.stringify(day))+')">+</button>')+
     '</div><div class="tf-plan-events">'+body+'</div>'+
     (items.length>max?'<span class="tf-plan-more">+'+(items.length-max)+' more</span>':'')+'</div>');
  }
@@ -118,7 +118,8 @@ function render(state){
  '<h2>'+esc(title)+'</h2></div><div class="tf-plan-actions">'+
  '<div class="tf-plan-view"><button type="button" class="'+(mode==='month'?'active':'')+'" onclick="TFCalendarPlanner.changeMode(&quot;month&quot;)">Month</button>'+
  '<button type="button" class="'+(mode==='week'?'active':'')+'" onclick="TFCalendarPlanner.changeMode(&quot;week&quot;)">Week</button></div>'+
- (state.ctx?.role==='client'?'':'<button type="button" class="primary" onclick="TFCalendarPlanner.schedule()">＋ New event</button>')+
+ (['admin','manager'].includes(state.ctx?.role)||(state.ctx?.role==='employee'&&(/social media manager/i.test(state.ctx.jobTitle||'')||(state.ctx.permissions||[]).includes('assign_creative_tasks')))?'<button type="button" class="primary" onclick="TFShoots.open()">◷ Schedule shoots</button>':'')+
+ (['video_editor'].includes(state.ctx?.role)?'<button type="button" class="primary" onclick="TFShoots.open()">My shoots</button>':state.ctx?.role==='client'?'':'<button type="button" onclick="TFCalendarPlanner.schedule()">＋ New event</button>')+
  '</div></div>';
  const legend=['shoot','meeting','deadline','review','reminder','task'].map(t=>'<span class="tf-plan-legend-'+t+'"><i></i>'+names[t]+'</span>').join('');
  // A compact reminder strip highlights what is coming up without creating
