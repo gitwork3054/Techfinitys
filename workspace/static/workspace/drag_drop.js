@@ -29,7 +29,7 @@
     if(!source||source.getAttribute('draggable')!=='true')return;
     const kind=source.dataset.dragKind,id=source.dataset.dragId||source.dataset.taskId;
     if(!id||!['task-status','task-date','event-date'].includes(kind))return;
-    active={kind,id,from:source.closest('[data-drop-status]')?.dataset.dropStatus||''};
+    active={kind,id,from:source.dataset.currentStatus||source.closest('[data-drop-status]')?.dataset.dropStatus||''};
     e.dataTransfer.effectAllowed='move';
     e.dataTransfer.setData('text/plain',kind+':'+id);
     source.classList.add('tf-is-dragging');
@@ -87,7 +87,7 @@
   document.addEventListener('dragend',clear);
   // Prevent a post-drop click accidentally opening a task modal in Chromium.
   document.addEventListener('click',e=>{
-    if(Date.now()<ignoreClickUntil&&e.target.closest?.('.tf-kanban-card,.tf-plan-event')){
+    if(Date.now()<ignoreClickUntil&&e.target.closest?.('.tf-kanban-card,.tf-plan-event,.tf-home-task-row')){
       e.preventDefault();e.stopPropagation();
     }
   },true);
